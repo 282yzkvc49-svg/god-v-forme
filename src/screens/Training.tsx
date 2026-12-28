@@ -69,7 +69,7 @@ export function TrainingHub() {
   const s = data.settings;
   const eq = equipmentOf(data);
   const [dayEdit, setDayEdit] = useState<string | null>(null);
-  const eqText = [...eq.items.filter((x) => x !== 'kettlebell' && x !== 'home_support').map((x) => EQUIPMENT_LABELS[x] ?? x), ...(eq.items.includes('kettlebell') ? eq.kettlebellsKg.map((kg) => `гиря ${kg} кг`) : [])].join(', ');
+  const eqText = [...eq.items.filter((x) => x !== 'kettlebell' && x !== 'home_support').map((x) => (EQUIPMENT_LABELS[x] ?? x).toLowerCase()), ...(eq.items.includes('kettlebell') ? eq.kettlebellsKg.map((kg) => `гиря ${kg} кг`) : [])].join(', ');
   return (
     <div className="page">
       <PageHead title="Тренировки" sub={eqText ? eqText[0].toUpperCase() + eqText.slice(1) : undefined} />

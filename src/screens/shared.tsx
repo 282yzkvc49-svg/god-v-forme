@@ -17,6 +17,7 @@ import {
   KettlebellIcon, PiArrowsLeftRight, PiCamera, PiCheck, PiCookingPot, PiDotsThreeBold, PiForkKnife, PiListChecks,
   PiPackage, PiPersonSimpleWalk, PiScales, PiShoppingCart, PiSkipForward, PiArrowCounterClockwise, PiTrash, PiUploadSimple,
   PiPlus, PiSun, PiBookOpen, PiSnowflake, StepperIcon,
+  PiNotePencil,
 } from '../ui/icons';
 import { DayPlanSections, MealCardView, PlanStartSheet, ThawSheet } from './planViews';
 import { TripMealCard } from './Trips';
@@ -38,6 +39,7 @@ export function KindIcon({ t }: { t: Pick<DayTask, 'kind' | 'templateId'> }) {
     case 'thaw': return <PiSnowflake />;
     case 'weigh': return <PiScales />;
     case 'photo': return <PiCamera />;
+    case 'measure': return <PiNotePencil />;
     default: return <PiListChecks />;
   }
 }
@@ -97,6 +99,7 @@ function TaskRow({ t, compact, onMenu, onOpenMeal, onOpenWeigh, onOpenBox }: {
       case 'shopping': return go(`/shop/${t.eventId}`);
       case 'weigh': return onOpenWeigh();
       case 'photo': return go('/progress', { tab: 'photos', add: t.date });
+      case 'measure': return go('/progress', { tab: 'params' });
       case 'containers': return onOpenBox();
       case 'thaw': return onOpenBox();
       default: return onMenu();
@@ -108,6 +111,7 @@ function TaskRow({ t, compact, onMenu, onOpenMeal, onOpenWeigh, onOpenBox }: {
     if (t.postponed && raw === 'planned') { onMenu(); return; }
     if (t.kind === 'weigh' && raw !== 'done') { onOpenWeigh(); return; }
     if (t.kind === 'photo' && raw !== 'done') { go('/progress', { tab: 'photos', add: t.date }); return; }
+    if (t.kind === 'measure' && raw !== 'done') { go('/progress', { tab: 'params' }); return; }
     if (t.kind === 'training') {
       if (raw === 'done' || raw === 'skipped') {
         const log = data.trainingLogs[t.id];

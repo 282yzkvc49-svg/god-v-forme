@@ -14,8 +14,11 @@ import { DIFFICULTY_LABELS, POSE_LABELS, type PhotoMeta, type PhotoPose } from '
 import { Empty, Note, PageHead, Seg, Sheet, Switch, toast } from '../ui/kit';
 import { WeightSheet } from './shared';
 import { PiCamera, PiImages, PiPencilSimple, PiPlus, PiTrash, PiLock } from '../ui/icons';
+import { GhostCamera, MuscleSection, ParamsSection, PhotoFacts, PhotoSessionNote, WeightAnalyticsCard, WellbeingSection, useDatePair } from './Body3';
+import { measureSeries } from '../domain/body';
 
-type Tab = 'weight' | 'photos' | 'training' | 'nutrition';
+type Tab = 'weight' | 'params' | 'photos' | 'muscles' | 'wellbeing' | 'training' | 'nutrition';
+const POSE_OPTS: { value: PhotoPose | ''; label: string }[] = [{ value: '', label: 'не указано' }, { value: 'front', label: 'спереди' }, { value: 'side_left', label: 'сбоку слева' }, { value: 'side_right', label: 'сбоку справа' }, { value: 'back', label: 'со спины' }, { value: 'extra', label: 'дополнительно' }];
 
 export function ProgressScreen() {
   const data = useApp();
@@ -67,11 +70,15 @@ export function ProgressScreen() {
       </div>
       <div style={{ margin: '18px 0 12px' }}>
         <Seg value={tab} onChange={setTab} label="Раздел" options={[
-          { value: 'weight', label: 'Вес' }, { value: 'photos', label: 'Фото' }, { value: 'training', label: 'Тренировки' }, { value: 'nutrition', label: 'Питание' },
+          { value: 'weight', label: 'Вес' }, { value: 'params', label: 'Параметры' }, { value: 'photos', label: 'Фото' }, { value: 'muscles', label: 'Мышцы' },
+          { value: 'wellbeing', label: 'Самочувствие' }, { value: 'training', label: 'Тренировки' }, { value: 'nutrition', label: 'Питание' },
         ]} />
       </div>
       {tab === 'weight' && <WeightSection onAdd={() => setWeighOpen(true)} />}
+      {tab === 'params' && <ParamsSection />}
       {tab === 'photos' && <PhotosSection addDate={isISODate(addParam) ? addParam! : null} />}
+      {tab === 'muscles' && <MuscleSection />}
+      {tab === 'wellbeing' && <WellbeingSection />}
       {tab === 'training' && <TrainingSection />}
       {tab === 'nutrition' && <NutritionSection />}
       <WeightSheet open={weighOpen} date={today} onClose={() => { setWeighOpen(false); if (addParam) go('/progress', { tab }, true); }} />
@@ -200,6 +207,7 @@ function WeightSection({ onAdd }: { onAdd: () => void }) {
             </div>
           )}
         </div>
+        <WeightAnalyticsCard />
         <WaistCard />
       </div>
       <EditWeightSheet id={edit} onClose={() => setEdit(null)} />
@@ -235,7 +243,7 @@ function WaistCard() {
   if (!data.settings.showWaist) {
     return <div className="card flat"><Switch checked={false} onChange={(v) => A.updateSettings({ showWaist: v })} label="Показывать обхват талии" hint="Необязательная метрика, по умолчанию скрыта" /></div>;
   }
-  const ms = Object.values(data.measurements).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const ms = measureSeries(data, 'waist').slice().reverse();
   return (
     <div className="card">
       <div className="card-head"><h3>Талия (необязательно)</h3><button className="btn ghost small" onClick={() => A.updateSettings({ showWaist: false })}>Скрыть</button></div>
@@ -245,7 +253,7 @@ function WaistCard() {
       </div>
       <div className="list">
         {ms.slice(0, 12).map((m) => (
-          <div className="li" key={m.id}><span className="grow"><b className="num">{fmtNum(m.waistCm)} см</b> <span className="muted small">{fmtFull(m.date)}</span></span>
+          <div className="li" key={m.id}><span className="grow"><b className="num">{fmtNum(m.value)} см</b> <span className="muted small">{fmtFull(m.date)}</span></span>
             <button className="icon-btn" aria-label="Удалить" onClick={() => A.deleteWaist(m.id)}><PiTrash /></button></div>
         ))}
       </div>
@@ -286,6 +294,11 @@ function PhotosSection({ addDate }: { addDate: ISODate | null }) {
   const [selecting, setSelecting] = useState(false);
   const [viewer, setViewer] = useState<string | null>(null);
   const [mode, setMode] = useState<'slider' | 'side'>('slider');
+  const [cam, setCam] = useState(false);
+  const [cmpPose, setCmpPose] = useState<PhotoPose | 'any'>('any');
+  const [da, setDa] = useState<string>('');
+  const [db, setDb] = useState<string>('');
+  const [filter, setFilter] = useState<PhotoPose | 'all'>('all');
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { if (addDate) setDate(addDate); }, [addDate]);
   const photos = Object.values(data.photos).sort((a, b) => (a.date + a.createdAt < b.date + b.createdAt ? 1 : -1));
@@ -303,18 +316,39 @@ function PhotosSection({ addDate }: { addDate: ISODate | null }) {
     }
   };
   const toggleSel = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s.slice(-1), id]));
-  const pair = sel.map((id) => data.photos[id]).filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const byDate = useDatePair(Object.values(data.photos), cmpPose);
+  const dA = da && byDate.dates.includes(da) ? da : byDate.dates[0];
+  const dB = db && byDate.dates.includes(db) ? db : byDate.dates[byDate.dates.length - 1];
+  const manual = sel.map((id) => data.photos[id]).filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const auto = dA && dB && dA !== dB ? [byDate.list.find((p) => p.date === dA)!, byDate.list.filter((p) => p.date === dB).pop()!] : [];
+  const pair = manual.length === 2 ? manual : auto;
+  const shown = photos.filter((p) => filter === 'all' || p.pose === filter || (filter === 'side_left' && p.pose === 'side'));
   return (
     <div className="cols">
       <div className="stack">
-        {pair.length === 2 && (
+        {photos.length >= 2 && (
           <div className="card">
             <div className="card-head">
-              <h2>До и после</h2>
+              <h2>Сравнение</h2>
               <Seg value={mode} onChange={setMode} label="Вид сравнения" options={[{ value: 'slider', label: 'Слайдер' }, { value: 'side', label: 'Рядом' }]} />
             </div>
-            <p className="muted small mt0">{fmtFull(pair[0].date)} и {fmtFull(pair[1].date)}: {diffDays(pair[1].date, pair[0].date)} дн. между снимками.</p>
-            {mode === 'slider' ? <CompareSlider a={pair[0]} b={pair[1]} /> : <SideBySide a={pair[0]} b={pair[1]} />}
+            {manual.length === 2 ? <p className="small mt0">Выбраны два фото из галереи. <button className="btn ghost small" onClick={() => { setSel([]); setSelecting(false); }}>Сравнивать по датам</button></p> : (
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                <select className="input" style={{ width: 'auto' }} aria-label="Положение" value={cmpPose} onChange={(e) => setCmpPose(e.target.value as PhotoPose | 'any')}>
+                  <option value="any">любое положение</option>{POSE_OPTS.filter((o) => o.value).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+                <select className="input" style={{ width: 'auto' }} aria-label="Первая дата" value={dA ?? ''} onChange={(e) => setDa(e.target.value)}>{byDate.dates.map((d) => <option key={d} value={d}>{fmtFull(d)}</option>)}</select>
+                <span className="muted">и</span>
+                <select className="input" style={{ width: 'auto' }} aria-label="Вторая дата" value={dB ?? ''} onChange={(e) => setDb(e.target.value)}>{byDate.dates.map((d) => <option key={d} value={d}>{fmtFull(d)}</option>)}</select>
+              </div>
+            )}
+            {pair.length === 2 ? (
+              <>
+                <p className="muted small mt0">{fmtFull(pair[0].date)} и {fmtFull(pair[1].date)}: {diffDays(pair[1].date, pair[0].date)} дн. между снимками.</p>
+                {mode === 'slider' ? <CompareSlider a={pair[0]} b={pair[1]} /> : <SideBySide a={pair[0]} b={pair[1]} />}
+                <div className="side-by-side" style={{ marginTop: 6 }}><PhotoFacts p={pair[0]} /><PhotoFacts p={pair[1]} /></div>
+              </>
+            ) : <p className="muted small">Для сравнения нужны снимки на двух разных датах{cmpPose !== 'any' ? ' в этом положении' : ''}.</p>}
           </div>
         )}
         <div className="card">
@@ -327,9 +361,15 @@ function PhotosSection({ addDate }: { addDate: ISODate | null }) {
             )}
           </div>
           {selecting && <p className="hint mt0">Выберите два снимка — сравнение появится выше.</p>}
+          {photos.length > 0 && (
+            <div className="chips" style={{ marginBottom: 10 }}>
+              <button className={`chip${filter === 'all' ? ' iron' : ''}`} onClick={() => setFilter('all')}>Все</button>
+              {POSE_OPTS.filter((o) => o.value).map((o) => <button key={o.value} className={`chip${filter === o.value ? ' iron' : ''}`} aria-pressed={filter === o.value} onClick={() => setFilter(o.value as PhotoPose)}>{o.label}</button>)}
+            </div>
+          )}
           {photos.length === 0 ? <Empty title="Фото пока нет">Снимайте раз в неделю при одинаковом свете, в одной позе и одежде — так сравнение честнее.</Empty> : (
             <div className="gallery">
-              {photos.map((p) => (
+              {shown.map((p) => (
                 <Thumb key={p.id} p={p} selected={sel.includes(p.id)} badge={sel.includes(p.id) ? String(pair.findIndex((x) => x.id === p.id) + 1 || '') : undefined}
                   onClick={() => (selecting ? toggleSel(p.id) : setViewer(p.id))} />
               ))}
@@ -343,15 +383,18 @@ function PhotosSection({ addDate }: { addDate: ISODate | null }) {
           <label className="field"><span>Дата</span><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value || today)} /></label>
           <div className="field">
             <span className="field-label">Положение (необязательно)</span>
-            <Seg value={pose} onChange={setPose} label="Положение" options={[{ value: '' as const, label: 'не указано' }, { value: 'front' as const, label: 'спереди' }, { value: 'side' as const, label: 'сбоку' }, { value: 'back' as const, label: 'сзади' }]} />
+            <select className="input" value={pose} onChange={(e) => setPose(e.target.value as PhotoPose | '')} aria-label="Положение">{POSE_OPTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
           </div>
           <input ref={fileRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={(e) => onFiles(e.target.files)} />
-          <button className="btn primary block" disabled={busy} onClick={() => fileRef.current?.click()}><PiPlus /> {busy ? 'Сохраняю…' : 'Выбрать или снять фото'}</button>
+          <button className="btn primary block" onClick={() => setCam(true)}><PiCamera /> Снять с наложением прошлого фото</button>
+          <button className="btn block" style={{ marginTop: 8 }} disabled={busy} onClick={() => fileRef.current?.click()}><PiPlus /> {busy ? 'Сохраняю…' : 'Выбрать или снять фото'}</button>
+          <PhotoSessionNote />
           <p className="hint">Фото уменьшается до {data.settings.photoMaxSide ? `${data.settings.photoMaxSide} пикселей по длинной стороне` : 'исходного размера (без уменьшения)'} — меняется в настройках.</p>
         </div>
         <Note kind="ok" icon={<PiLock />}>Фото хранятся только на этом устройстве. Распознавания лица и автоматической оценки тела нет. В отчёт для ChatGPT фото попадают только если вы сами их выберете.</Note>
       </div>
       <PhotoViewer id={viewer} onClose={() => setViewer(null)} />
+      <GhostCamera open={cam} onClose={() => setCam(false)} date={date} pose={pose || null} />
     </div>
   );
 }
@@ -403,10 +446,12 @@ function PhotoViewer({ id, onClose }: { id: string | null; onClose: () => void }
         <label className="field grow" style={{ margin: 0 }}><span>Дата</span><input className="input" type="date" value={p.date} onChange={(e) => e.target.value && A.updatePhoto(p.id, { date: e.target.value })} /></label>
         <div className="field" style={{ margin: 0 }}>
           <span className="field-label">Положение</span>
-          <Seg value={p.pose ?? ''} onChange={(v) => A.updatePhoto(p.id, { pose: (v || null) as PhotoPose | null })} label="Положение"
-            options={[{ value: '', label: '—' }, { value: 'front', label: 'спереди' }, { value: 'side', label: 'сбоку' }, { value: 'back', label: 'сзади' }]} />
+          <select className="input" aria-label="Положение" value={p.pose ?? ''} onChange={(e) => A.updatePhoto(p.id, { pose: (e.target.value || null) as PhotoPose | null })}>
+            {POSE_OPTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}{p.pose === 'side' && <option value="side">сбоку</option>}
+          </select>
         </div>
       </div>
+      <PhotoFacts p={p} />
       <p className="hint">{p.width}×{p.height}, {Math.round(p.bytes / 1024)} КБ. Хранится только на устройстве.</p>
       <button className="btn danger" onClick={() => { if (confirm('Удалить это фото? Отменить нельзя (если нет резервной копии).')) { A.deletePhoto(p.id); onClose(); } }}><PiTrash /> Удалить фото</button>
     </Sheet>

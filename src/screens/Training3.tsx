@@ -506,7 +506,7 @@ export function TrainingLinks() {
         <a className="li" href={href('/exercises')}><span className="grow"><b>Справочник упражнений</b><span className="small muted" style={{ display: 'block' }}>Техника, мышцы, свои упражнения</span></span></a>
         <a className="li" href={href('/templates')}><span className="grow"><b>Шаблоны тренировок</b><span className="small muted" style={{ display: 'block' }}>Силовые А, Б, В, Г, кардио, восстановление, свои</span></span></a>
         <a className="li" href={href('/programs')}><span className="grow"><b>Программы на период</b><span className="small muted" style={{ display: 'block' }}>Дни недели, даты начала и окончания</span></span></a>
-        <a className="li" href={href('/body')}><span className="grow"><b>Мышечный баланс</b><span className="small muted" style={{ display: 'block' }}>Нагрузка по группам мышц</span></span></a>
+        <a className="li" href={href('/progress', { tab: 'muscles' })}><span className="grow"><b>Мышечный баланс</b><span className="small muted" style={{ display: 'block' }}>Нагрузка по группам мышц</span></span></a>
       </div>
     </div>
   );

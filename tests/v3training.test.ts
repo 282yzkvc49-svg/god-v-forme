@@ -146,3 +146,25 @@ test('свои упражнения и силовые шаблоны: регис
   assert.equal(r.kind, 'strength');
   assert.equal(r.name, 'Верх тела');
 });
+
+test('мышечный баланс: прямые и косвенные подходы отдельно, быстрая отметка без подходов не считается подходами', async () => {
+  const { muscleStats } = await import('../src/domain/muscles');
+  let d = v3Data();
+  syncRuntime(d);
+  const row: TemplateItem = { exerciseId: 'kb_row', sets: 2, reps: 8, kettlebellKg: 12 };
+  const tpl = { id: 'strength_a', name: 'Силовая А', type: 'strength' as const, durationMin: null, restSec: null, description: '', items: [row] };
+  // 30.12.2026 (ср) — силовая по расписанию: 2 подхода тяги выполнены
+  const log: TrainingLog = { id: 'train:2026-12-30', plannedDate: '2026-12-30', date: '2026-12-30', templateId: 'strength_a', templateVersionId: 'x', templateSnapshot: tpl, status: 'done',
+    exercises: [{ index: 0, exerciseId: 'kb_row', sets: [true, true], reps: [8, 8] }], updatedAt: 'x' };
+  d = applyOps(d, [{ store: 'trainingLogs', put: log }]);
+  const st = Object.fromEntries(muscleStats(d, '2026-12-28', '2027-01-03', '2027-01-03').map((s) => [s.group, s]));
+  assert.equal(st.lats.directSets, 2, 'широчайшие — прямо');
+  assert.equal(st.biceps.directSets, 0, 'бицепс прямо не работал');
+  assert.equal(st.biceps.indirectSets, 2, 'бицепс — косвенно, отдельно');
+  assert.equal(st.lats.lastDate, '2026-12-30');
+  // быстрая отметка без подходов
+  const q: TrainingLog = { ...log, id: 'train:2027-01-01', plannedDate: '2027-01-01', date: '2027-01-01', quick: true, exercises: [{ index: 0, exerciseId: 'kb_row', sets: [false, false] }] };
+  d = applyOps(d, [{ store: 'trainingLogs', put: q }]);
+  const st2 = Object.fromEntries(muscleStats(d, '2026-12-28', '2027-01-03', '2027-01-03').map((s) => [s.group, s]));
+  assert.equal(st2.lats.directSets, 2, 'плановые подходы не подставлены');
+});

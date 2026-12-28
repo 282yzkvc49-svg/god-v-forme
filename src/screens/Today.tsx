@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { WellbeingSheet } from './Body3';
+import { remindersOf } from '../domain/settings3';
 import { useApp } from '../state/store';
 import * as A from '../state/actions';
 import { useToday } from '../lib/clock';
@@ -29,6 +31,7 @@ function pickNow(data: ReturnType<typeof useApp>, tasks: DayTask[], date: ISODat
 }
 
 export function Today() {
+  const [wb, setWb] = useState(false);
   const data = useApp();
   const today = useToday();
   const [adding, setAdding] = useState(false);
@@ -192,8 +195,16 @@ export function Today() {
               </div>
             )}
           </div>
+          {remindersOf(data.settings).wellbeing.enabled && (
+            <div className="card">
+              <div className="card-head"><h3>Самочувствие</h3><a className="btn ghost small" href={href('/progress', { tab: 'wellbeing' })}>Дневник</a></div>
+              <p className="small muted mt0">{data.wellbeing?.[today] ? 'Запись за сегодня есть — можно дополнить.' : 'Сон, энергия, стресс, боль в суставах — по желанию, без диагнозов.'}</p>
+              <button className="btn soft" onClick={() => setWb(true)}>{data.wellbeing?.[today] ? 'Изменить' : 'Заполнить'}</button>
+            </div>
+          )}
         </div>
       </div>
+      <WellbeingSheet date={wb ? today : null} onClose={() => setWb(false)} />
       <AddTaskSheet open={adding} date={today} onClose={() => setAdding(false)} />
       <WeightSheet open={weigh} date={today} onClose={() => setWeigh(false)} />
       <PlanStartSheet open={planSheet} onClose={() => setPlanSheet(false)} />
@@ -205,7 +216,7 @@ function NowCard({ task }: { task: DayTask }) {
   const data = useApp();
   const today = useToday();
   const ds = displayStatus(data, task, today);
-  const color = task.kind === 'training' ? 'var(--iron)' : task.kind === 'cooking' ? 'var(--amber)' : task.kind === 'shopping' ? 'var(--sea)' : task.kind === 'weigh' || task.kind === 'photo' ? 'var(--plum)' : 'var(--accent)';
+  const color = task.kind === 'training' ? 'var(--iron)' : task.kind === 'cooking' ? 'var(--amber)' : task.kind === 'shopping' ? 'var(--sea)' : task.kind === 'weigh' || task.kind === 'photo' || task.kind === 'measure' ? 'var(--plum)' : 'var(--accent)';
   let action: { label: string; run: () => void };
   switch (task.kind) {
     case 'training':
@@ -215,6 +226,7 @@ function NowCard({ task }: { task: DayTask }) {
     case 'cooking': action = { label: 'Открыть план готовки', run: () => go(`/cook/${task.eventId}`) }; break;
     case 'weigh': action = { label: 'Записать вес', run: () => go('/progress', { add: 'weight' }) }; break;
     case 'photo': action = { label: 'Добавить фото', run: () => go('/progress', { tab: 'photos', add: task.date }) }; break;
+    case 'measure': action = { label: 'Записать замеры', run: () => go('/progress', { tab: 'params' }) }; break;
     case 'meal': action = { label: 'Съел', run: () => { A.setTaskStatus(task, 'done'); toast(`${task.title}: отмечено`, { label: 'Отменить', run: () => A.setTaskStatus(task, 'planned') }); } }; break;
     default: action = { label: 'Готово', run: () => A.setTaskStatus(task, 'done') };
   }

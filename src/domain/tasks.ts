@@ -366,6 +366,11 @@ export function statusOf(data: AppData, t: DayTask): TaskStatus | 'in_progress' 
   if (rec && rec !== 'planned') return rec;
   if (t.kind === 'weigh' && Object.values(data.weights).some((w) => w.date === t.date)) return 'done';
   if (t.kind === 'photo' && Object.values(data.photos).some((p) => p.date === t.date)) return 'done';
+  // версия 3.0: замеры — талия (waist:…) или любой параметр в месячный день (measure:…)
+  if (t.kind === 'measure') {
+    const waistOnly = t.id.startsWith('waist:');
+    if (Object.values(data.measurements).some((m) => m.date === t.date && (!waistOnly || (m.kind ?? 'waist') === 'waist'))) return 'done';
+  }
   return 'planned';
 }
 

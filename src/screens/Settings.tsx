@@ -23,6 +23,7 @@ import {
 import * as W from '../state/weeklyActions';
 import { V2BackupButton } from './Week';
 import { WEEKDAY_NAMES, weeklyOf } from '../domain/weekly';
+import { EquipmentGroup, ProgressionGroup, RemindersGroup } from './Settings3';
 
 function WeeklySettingsGroup() {
   const data = useApp();
@@ -223,19 +224,9 @@ export function SettingsScreen() {
           </label>
         </Group>
 
-        <Group title="Взвешивание и фото">
-          <Switch checked={s.weighIn.enabled} onChange={(v) => A.updateSettings({ weighIn: { ...s.weighIn, enabled: v } })} label="Напоминать о взвешивании" />
-          {s.weighIn.enabled && (
-            <div className="row nowrap">
-              <label className="field grow"><span>День недели</span>
-                <select className="input" value={s.weighIn.weekday} onChange={(e) => A.updateSettings({ weighIn: { ...s.weighIn, weekday: Number(e.target.value) } })}>
-                  {WEEKDAYS_FULL.map((w, i) => <option key={w} value={i + 1}>{w}</option>)}
-                </select>
-              </label>
-              <div style={{ width: 140 }}><TimeField label="Время" value={s.weighIn.time} onChange={(v) => A.updateSettings({ weighIn: { ...s.weighIn, time: v } })} /></div>
-            </div>
-          )}
-          <Switch checked={s.photo.enabled} onChange={(v) => A.updateSettings({ photo: { ...s.photo, enabled: v } })} label="Напоминать о фото прогресса" hint="Раз в неделю" />
+        <Group id="reminders" title="Напоминания: вес, замеры, фото">
+          <RemindersGroup />
+          <Switch checked={s.photo.enabled} onChange={(v) => A.updateSettings({ photo: { ...s.photo, enabled: v } })} label="Фото прогресса раз в неделю" hint="Дополнительно к ежемесячной фотосессии" />
           {s.photo.enabled && (
             <label className="field"><span>День недели</span>
               <select className="input" value={s.photo.weekday} onChange={(e) => A.updateSettings({ photo: { ...s.photo, weekday: Number(e.target.value) } })}>
@@ -251,6 +242,14 @@ export function SettingsScreen() {
             <span className="hint">Меньше размер — меньше места; 1600 px достаточно для сравнения «до/после».</span>
           </div>
           <Switch checked={s.showWaist} onChange={(v) => A.updateSettings({ showWaist: v })} label="Показывать обхват талии" hint="Необязательная метрика" />
+        </Group>
+
+        <Group id="equipment" title="Инвентарь">
+          <EquipmentGroup />
+        </Group>
+
+        <Group id="progression" title="Профиль и рекомендации по нагрузке">
+          <ProgressionGroup />
         </Group>
 
         <Group title="Таймер отдыха">
