@@ -9,7 +9,7 @@ import { useToday } from '../lib/clock';
 import { go, href, useRoute } from '../app/router';
 import { addDays, addMonths, endOfMonth, fmtFull, fmtShort, isISODate, startOfMonth, type ISODate } from '../lib/dates';
 import { fmtBytes, nowStamp, uid } from '../lib/util';
-import { CHATGPT_PROMPT } from '../domain/report';
+import { CHATGPT_PROMPT_V3 } from '../domain/reportV3';
 import { buildBackupZip, buildReportZip, encryptBytes, isEncrypted, readBackup, restoreOps, type ParsedBackup } from '../domain/zipfiles';
 import { buildApplyOps, CHANGE_TYPE_LABELS, latestAppliedPatch, parsePlanUpdate, rollbackOps, type ParseResult } from '../domain/planUpdate';
 import { planRange } from '../domain/tasks';
@@ -73,8 +73,10 @@ function ReportSection() {
   const [from, setFrom] = useState(def.from);
   const [to, setTo] = useState(def.to);
   const [inc, setInc] = useState({ weights: true, workouts: true, nutrition: true, notes: true });
-  const [withPhotos, setWithPhotos] = useState(false);
+  // версия 3.0: выбор «Включить фотографии» запоминается; по умолчанию — выключено
+  const [withPhotos, setWithPhotosState] = useState(!!data.settings.reportIncludePhotos);
   const [picked, setPicked] = useState<string[]>([]);
+  const setWithPhotos = (v: boolean) => { setWithPhotosState(v); A.updateSettings({ reportIncludePhotos: v }); };
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ bytes: Uint8Array; fileName: string; counts: Record<string, number>; observations: string[] } | null>(null);
@@ -89,6 +91,9 @@ function ReportSection() {
   const periodPhotos = Object.values(data.photos).filter((p) => p.date >= from && p.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1));
   const allPhotos = Object.values(data.photos).sort((a, b) => (a.date < b.date ? -1 : 1));
   const valid = isISODate(from) && isISODate(to) && from <= to;
+  // включены фото, но ничего не выбрано — по умолчанию все снимки периода
+  useEffect(() => { if (withPhotos && !picked.length && periodPhotos.length) setPicked(periodPhotos.map((p) => p.id)); }, [withPhotos, from, to]);
+  const photoCount = withPhotos ? allPhotos.filter((p) => picked.includes(p.id)).length : 0;
 
   const build = async () => {
     if (!valid) return;
@@ -133,10 +138,13 @@ function ReportSection() {
           <h3 style={{ marginTop: 8 }}>Что будет передано</h3>
           <Switch checked={inc.weights} onChange={(v) => setInc({ ...inc, weights: v })} label="Вес" hint="Только введённые взвешивания" />
           <Switch checked={inc.workouts} onChange={(v) => setInc({ ...inc, workouts: v })} label="Тренировки" hint="Даты, подходы, рабочие веса, сложность, переносы, пропуски, самочувствие" />
-          <Switch checked={inc.nutrition} onChange={(v) => setInc({ ...inc, nutrition: v })} label="Питание" hint="Отметки «съел/пропустил» по меню, без КБЖУ" />
+          <Switch checked={inc.nutrition} onChange={(v) => setInc({ ...inc, nutrition: v })} label="Питание" hint="Отметки «съел/пропустил/съел другое», план и факт КБЖУ по отмеченным приёмам" />
           <Switch checked={inc.notes} onChange={(v) => setInc({ ...inc, notes: v })} label="Заметки по дням" />
           <hr className="divider" />
-          <Switch checked={withPhotos} onChange={(v) => { setWithPhotos(v); setResult(null); }} label="Включить фотографии в отчёт" hint="По умолчанию выключено. Фото тела — личные данные: выберите конкретные снимки." />
+          <div className={`photo-consent${withPhotos ? ' on' : ''}`}>
+            <Switch checked={withPhotos} onChange={(v) => { setWithPhotos(v); setResult(null); }} label={<b>Включить фотографии</b>} hint={withPhotos ? `В архив попадёт фото: ${photoCount}. Выбор запоминается.` : 'Выключено: фото в архив не попадут (в отчёте будет только отметка, что они есть). Выбор запоминается.'} />
+            <p className="hint" style={{ margin: 0 }}>Приложение ничего не отправляет само: архив сохраняется у вас, передаёте его вы.</p>
+          </div>
           {withPhotos && (
             allPhotos.length === 0 ? <p className="muted small">Фото нет.</p> : (
               <>
@@ -151,7 +159,7 @@ function ReportSection() {
             <span>Комментарий для ChatGPT (необязательно)</span>
             <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Например: неделю болел, тренировки 10–14 ноября переносил" />
           </label>
-          <button className="btn primary big block" disabled={busy || !valid} onClick={build}><PiFileZip /> {busy ? 'Формирую…' : 'Выгрузить отчёт за месяц'}</button>
+          <button className="btn primary big block" disabled={busy || !valid} onClick={build}><PiFileZip /> {busy ? 'Формирую…' : `Выгрузить отчёт за месяц${withPhotos ? ` (фото: ${photoCount})` : ' (без фото)'}`}</button>
         </div>
       </div>
       <div className="stack sticky-col">
@@ -159,7 +167,7 @@ function ReportSection() {
           <div className="card" style={{ borderLeft: '5px solid var(--accent)' }}>
             <h3>Отчёт готов</h3>
             <p className="mt0"><b>{result.fileName}</b>, {fmtBytes(result.bytes.length)}</p>
-            <p className="small muted mt0">Внутри: monthly_report.json, monthly_summary.md, manifest.json{result.counts.photos ? `, фото: ${result.counts.photos}` : ', без фото'}. Взвешиваний: {result.counts.weights}, тренировок с отметками: {result.counts.workouts}.</p>
+            <p className="small muted mt0">Внутри: отчёт (monthly_report.json, monthly_summary.md), инструкция для ChatGPT, схема и пример plan_update.json, справочник упражнений, текущие программа и питание, manifest.json{result.counts.photos ? `, фото: ${result.counts.photos}` : ', без фото'}. Взвешиваний: {result.counts.weights}, тренировок с отметками: {result.counts.workouts}, замеров: {result.counts.measurements}.</p>
             <div className="btn-row">
               <button className="btn primary" onClick={async () => { const r = await saveFile(result.bytes, result.fileName, 'application/zip'); if (r !== 'cancelled') toast(r === 'shared' ? 'Отчёт передан' : 'Отчёт сохранён'); }}><PiDownloadSimple /> Сохранить или поделиться</button>
             </div>
@@ -172,9 +180,9 @@ function ReportSection() {
         )}
         <div className="card">
           <h3><PiChatsCircle style={{ display: 'inline', verticalAlign: '-4px' }} /> Запрос для ChatGPT</h3>
-          <p className="small mt0" style={{ maxHeight: 180, overflow: 'auto' }}>{CHATGPT_PROMPT}</p>
-          <button className="btn soft block" onClick={async () => { (await copyText(CHATGPT_PROMPT)) ? toast('Запрос скопирован') : toast('Не удалось скопировать'); }}><PiCopy /> Скопировать запрос для ChatGPT</button>
-          <p className="hint">Схема plan_update.json уже есть в конце monthly_summary.md — ChatGPT увидит её в архиве.</p>
+          <p className="small mt0" style={{ maxHeight: 180, overflow: 'auto', whiteSpace: 'pre-line' }}>{CHATGPT_PROMPT_V3}</p>
+          <button className="btn soft block" onClick={async () => { (await copyText(CHATGPT_PROMPT_V3)) ? toast('Запрос скопирован') : toast('Не удалось скопировать'); }}><PiCopy /> Скопировать запрос для ChatGPT</button>
+          <p className="hint">Инструкция, схема и пример plan_update.json 2.0.0 лежат в архиве — ChatGPT работает по ним.</p>
         </div>
         <Note kind="plain">Без данных о сложности и рабочих весах рекомендации по нагрузке будут осторожными — вводите их в тренировках, когда удобно.</Note>
       </div>

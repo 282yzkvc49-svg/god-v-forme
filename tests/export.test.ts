@@ -62,11 +62,18 @@ test('ZIP отчёта: JSON + Markdown + manifest, фото только по �
   const noPh = await buildReportZip(d, opts(), async () => photo);
   assert.equal(noPh.fileName, 'report_2026-11.zip');
   let z = await JSZip.loadAsync(noPh.bytes);
-  assert.deepEqual(Object.keys(z.files).sort(), ['manifest.json', 'monthly_report.json', 'monthly_summary.md']);
+  // версия 3.0: отчёт, сводка, инструкция, схема, пример, справочник, программа, питание, манифест
+  assert.deepEqual(Object.keys(z.files).sort(), ['current_nutrition_plan.json', 'current_training_program.json', 'exercise_catalog.json', 'instructions_for_chatgpt.md', 'manifest.json', 'monthly_report.json', 'monthly_summary.md', 'plan_update_example.json', 'plan_update_schema.json']);
   const manifest = JSON.parse(await z.file('manifest.json')!.async('string'));
   assert.equal(manifest.photos_included, false);
-  assert.equal(manifest.files.length, 2);
-  JSON.parse(await z.file('monthly_report.json')!.async('string'));
+  assert.equal(manifest.files.length, 8);
+  const rep = JSON.parse(await z.file('monthly_report.json')!.async('string'));
+  assert.deepEqual(Object.keys(rep).filter((k) => ['facts', 'plan', 'computed', 'missing'].includes(k)), ['facts', 'plan', 'computed', 'missing']);
+  assert.deepEqual(rep.facts.weights, [{ date: '2026-11-02', kg: 106.4 }, { date: '2026-11-30', kg: 103.9 }]);
+  assert.ok(rep.facts.photos.every((x: any) => !x.included && x.file == null), 'фото без согласия — только упоминание');
+  for (const f of ['plan_update_schema.json', 'plan_update_example.json', 'exercise_catalog.json', 'current_training_program.json', 'current_nutrition_plan.json']) JSON.parse(await z.file(f)!.async('string'));
+  const instr = await z.file('instructions_for_chatgpt.md')!.async('string');
+  for (const t of ['exercise_create', 'workout_template_update', 'training_program', 'meal_plan', 'recipe_create', 'equipment_update']) assert.match(instr, new RegExp(t));
   const withPh = await buildReportZip(d, opts({ photos: [d.photos.p1] }), async () => photo);
   z = await JSZip.loadAsync(withPh.bytes);
   assert.ok(Object.keys(z.files).some((f) => f.startsWith('photos/') && f.endsWith('.jpg')));

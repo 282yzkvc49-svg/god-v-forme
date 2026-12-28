@@ -801,3 +801,5 @@ html:has(.timer-dock) { scroll-padding-bottom: calc(var(--dock-h, 96px) + 16px);
 .ghostcam video, .ghostcam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ghostcam img { pointer-events: none; }
 .ghostcam .count { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 700; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.photo-consent { border: 2px solid var(--line); border-radius: 14px; padding: 6px 12px 10px; margin: 6px 0; }
+.photo-consent.on { border-color: var(--plum); background: var(--plum-soft); }

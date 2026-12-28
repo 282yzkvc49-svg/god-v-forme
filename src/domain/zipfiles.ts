@@ -1,4 +1,8 @@
 // Сборка ZIP отчёта и резервной копии, шифрование копии паролем (WebCrypto), проверка целостности.
+import { buildMonthlyReport, exerciseCatalogJson, nutritionPlanJson, trainingProgramJson, REPORT_SCHEMA_VERSION_V3 } from './reportV3';
+import { instructionsForChatGPT } from './chatgptInstructions';
+import { PLAN_UPDATE_SCHEMA } from './planSchema';
+import { planUpdateExample } from './planExample';
 import JSZip from 'jszip';
 import type { AppData, PhotoBlobRec, PhotoMeta } from '../state/types';
 import { RECORD_STORES } from '../state/types';
@@ -16,8 +20,10 @@ async function blobBytes(b: Blob): Promise<Uint8Array> {
 
 export async function buildReportZip(
   data: AppData, o: ReportOptions, getPhoto: (id: string) => Promise<Blob | null>,
-): Promise<{ bytes: Uint8Array; fileName: string; counts: Record<string, number>; json: any; md: string }> {
-  const { json, md } = buildReport(data, o);
+): Promise<{ bytes: Uint8Array; fileName: string; counts: Record<string, number>; json: any; md: string; files: string[] }> {
+  // версия 3.0: отчёт с разделами facts / plan / computed / missing и всё, что нужно ChatGPT для plan_update.json 2.0.0
+  const { json, md } = buildMonthlyReport(data, o);
+  const today = o.today;
   const zip = new JSZip();
   const files: { name: string; bytes: number; sha256: string; items?: number }[] = [];
   const add = async (name: string, content: Uint8Array | string, items?: number) => {
@@ -25,8 +31,17 @@ export async function buildReportZip(
     zip.file(name, bytes);
     files.push({ name, bytes: bytes.length, sha256: await sha256Hex(bytes), ...(items != null ? { items } : {}) });
   };
+  const catalog = exerciseCatalogJson(data);
+  const training = trainingProgramJson(data, today);
+  const nutrition = nutritionPlanJson(data, today);
   await add('monthly_report.json', JSON.stringify(json, null, 2));
   await add('monthly_summary.md', md);
+  await add('instructions_for_chatgpt.md', instructionsForChatGPT(data, today));
+  await add('plan_update_schema.json', JSON.stringify(PLAN_UPDATE_SCHEMA, null, 2));
+  await add('plan_update_example.json', JSON.stringify(planUpdateExample(data, today), null, 2));
+  await add('exercise_catalog.json', JSON.stringify(catalog, null, 2), catalog.exercises.length);
+  await add('current_training_program.json', JSON.stringify(training, null, 2), training.templates.length);
+  await add('current_nutrition_plan.json', JSON.stringify(nutrition, null, 2), nutrition.recipes.length);
   let photos = 0;
   for (const p of o.photos) {
     const b = await getPhoto(p.id);
@@ -35,19 +50,25 @@ export async function buildReportZip(
     photos++;
   }
   const counts = {
-    weights: json.weights.length,
-    workouts: json.workouts.length,
-    meals_planned: json.nutrition_adherence.planned,
+    weights: json.facts.weights.length,
+    workouts: json.facts.workouts.length,
+    measurements: json.facts.body_measurements.length,
+    wellbeing_days: json.facts.wellbeing.length,
+    meals_planned: json.computed.nutrition_adherence.planned,
+    meal_substitutions: json.facts.meal_substitutions.length,
+    exercises_in_catalog: catalog.exercises.length,
     photos,
-    observations: json.observations.length,
+    missing_notes: json.missing.length,
   };
   const manifest = {
-    schema_version: REPORT_SCHEMA_VERSION,
+    schema_version: REPORT_SCHEMA_VERSION_V3,
     report_type: 'monthly_review',
     app_version: o.appVersion,
     generated_at: o.generatedAt,
     period: { from: o.from, to: o.to },
     photos_included: photos > 0,
+    photo_consent: photos > 0 ? 'пользователь включил фото в отчёт' : 'фото не включены',
+    plan_update_schema_version: '2.0.0',
     files,
     counts,
   };
@@ -55,7 +76,7 @@ export async function buildReportZip(
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   const { y, m } = parts(o.from);
   const fileName = `report_${y}-${String(m).padStart(2, '0')}.zip`;
-  return { bytes, fileName, counts, json, md };
+  return { bytes, fileName, counts, json, md, files: [...files.map((f) => f.name), 'manifest.json'] };
 }
 
 // ------------------------------------------------------------------ резервная копия
