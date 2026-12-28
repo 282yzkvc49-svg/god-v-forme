@@ -303,7 +303,7 @@ export function WeightAnalyticsCard() {
 
 // ------------------------------------------------------------------ дневник самочувствия
 
-const SCALES: { k: keyof WellbeingRec; label: string; lo: string; hi: string }[] = [
+const SCALES: { k: 'sleepQuality' | 'energy' | 'fatigue' | 'appetite' | 'stress' | 'soreness'; label: string; lo: string; hi: string }[] = [
   { k: 'sleepQuality', label: 'Качество сна', lo: 'плохо', hi: 'отлично' },
   { k: 'energy', label: 'Энергия', lo: 'мало', hi: 'много' },
   { k: 'fatigue', label: 'Усталость', lo: 'нет', hi: 'сильная' },
