@@ -16,6 +16,7 @@ import { WeightSheet } from './shared';
 import { PiCamera, PiImages, PiPencilSimple, PiPlus, PiTrash, PiLock } from '../ui/icons';
 import { GhostCamera, MuscleSection, ParamsSection, PhotoFacts, PhotoSessionNote, WeightAnalyticsCard, WellbeingSection, useDatePair } from './Body3';
 import { measureSeries } from '../domain/body';
+import { PlanFactCard } from './nutrition3ui';
 
 type Tab = 'weight' | 'params' | 'photos' | 'muscles' | 'wellbeing' | 'training' | 'nutrition';
 const POSE_OPTS: { value: PhotoPose | ''; label: string }[] = [{ value: '', label: 'не указано' }, { value: 'front', label: 'спереди' }, { value: 'side_left', label: 'сбоку слева' }, { value: 'side_right', label: 'сбоку справа' }, { value: 'back', label: 'со спины' }, { value: 'extra', label: 'дополнительно' }];
@@ -567,6 +568,7 @@ function NutritionSection() {
             </>
           )}
         </div>
+        <PlanFactCard today={per.today} />
         <div className="card">
           <h2>По дням</h2>
           <div className="list">

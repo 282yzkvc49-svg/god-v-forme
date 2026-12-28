@@ -1,5 +1,6 @@
 // Состояние приложения: всё (кроме самих фотографий) держим в памяти, каждое изменение
 // сразу пишем в IndexedDB одной транзакцией. Фото (Blob) читаются из базы по запросу.
+import '../domain/nutrition3'; // регистрация своих рецептов и ингредиентов (версия 3.0)
 import { useSyncExternalStore } from 'react';
 import { deleteDB, getAll, getOne, openDB, write, type Op } from './idb';
 import { applyOps, dataMigrationOps, emptyData, seedOps, seedUpgradeOps } from './model';

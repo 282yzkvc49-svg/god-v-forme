@@ -185,7 +185,7 @@ export function WeekPage({ id, initialTab }: { id: string; initialTab?: 'menu' |
     <div className="page">
       <PageHead
         title={`${fmtShort(weekFrom(w))}–${fmtShort(weekTo(w))}`}
-        sub={<>{w.title} · <span className={`chip ${w.status === 'approved' ? 'ok' : 'warn'}`}>{STATUS[w.status]}</span>{w.source === 'chat' ? ' · составлено в чате' : w.source === 'planner' ? ' · планировщик' : ''}</>}
+        sub={<>{w.title} · <span className={`chip ${w.status === 'approved' ? 'ok' : 'warn'}`}>{STATUS[w.status]}</span>{w.source === 'chat' ? ' · составлено в чате' : w.source === 'import' ? ' · из файла обновления' : w.source === 'planner' ? ' · планировщик' : ''}</>}
         backTo="/week"
         right={w.status === 'draft' ? <button className="btn primary small" onClick={() => approve(false)}><PiCheck /> Утвердить меню</button> : undefined}
       />

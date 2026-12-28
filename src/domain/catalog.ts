@@ -228,6 +228,8 @@ export const libDishId = (recipeId: string) => `lib-${recipeId}`;
 
 export interface LibSub { from: string; to: string; q: number; toQ: number; note: string }
 const EFF = new Map<string, { r: LibRecipe; subs: LibSub[] }>();
+/** Версия 3.0: свой рецепт изменён — пересчитать «как готовить сейчас». */
+export function forgetLibEff(id: string): void { EFF.delete(id); }
 /** Рецепт «как готовить сейчас»: товары, которых нет на av.ru, заменены (граммовка, КБЖУ и стоимость — по замене). */
 export function libEff(r: LibRecipe): { r: LibRecipe; subs: LibSub[] } {
   let e = EFF.get(r.id);

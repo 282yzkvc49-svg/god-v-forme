@@ -12,6 +12,7 @@
 //    дни (порции готовки, если она ещё не сделана), уже купленное учитывается через запасы.
 import type { Op } from '../state/idb';
 import type { AppData, MealSlot } from '../state/types';
+import { ownRecipe } from './weekly';
 import { MEAL_SLOTS } from '../state/types';
 import { addDays, daysInMonth, diffDays, fmtShort, isWeekend, range, type ISODate } from '../lib/dates';
 import { ADDON, ADDONS, AV_SUBS, LIB_RECIPES, PRODUCTS, TEMPLATE, avSub, buyInfo, dishNutrition, libEff, type Product } from './catalog';
@@ -793,7 +794,7 @@ export function cheaperMains(data: AppData, w: WeekPlan, recipeId: string, today
   const inWeek = new Set(w.cook.map((c) => c.r));
   const out: MainOption[] = [];
   for (const r of LIB_RECIPES) {
-    if (r.kind !== 'main' || inWeek.has(r.id) || near.has(r.id) || prefs[r.id]?.hidden || (prefs[r.id]?.rating ?? 3) <= 2 || !libVerified(r) || !recipeAvail(r, data).ok) continue;
+    if (r.kind !== 'main' || inWeek.has(r.id) || near.has(r.id) || prefs[r.id]?.hidden || (prefs[r.id]?.rating ?? 3) <= 2 || !(libVerified(r) || ownRecipe(r)) || !recipeAvail(r, data).ok) continue;
     // хранение: те же дни, что у текущего блюда
     const needFreeze = item.uses.some((u) => u.storage === 'freeze');
     if (needFreeze && !r.storage.freeze) continue;

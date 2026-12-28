@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import { useApp, getData } from '../state/store';
 import * as A from '../state/actions';
+import * as A3 from '../state/actions3';
+import { ActualMealNote, ActualMealSheet } from './nutrition3ui';
 import type { CookingEvent, MealCard, MealSlot, PlanSettings, ShoppingEvent } from '../state/types';
 import { MEAL_LABELS, MEAL_SLOTS } from '../state/types';
 import {
@@ -47,6 +49,8 @@ export function MealCardView({ date, slot, card, task, showCheck = true }: {
   const kt = kcalText(n);
   const raw = task ? statusOf(data, task) : 'planned';
   const time = isWeekend(date) ? 'по голоду' : data.settings.mealTimes[slot];
+  const [other, setOther] = useState(false);
+  const actual = task ? data.taskStatus[task.id]?.actual ?? null : null;
   return (
     <div className="card meal-card">
       <div className="meal-head">
@@ -100,14 +104,18 @@ export function MealCardView({ date, slot, card, task, showCheck = true }: {
       {raw === 'skipped' && card.parts.some((p) => p.cookEventId && data.taskStatus[`cook:${p.cookEventId}`]?.status === 'done') && (
         <Note kind="plain">Порция из готовки осталась: её можно съесть позже в пределах срока, заморозить или списать — <a href={href('/shopping', { tab: 'stock' })}>«Мои запасы» → «Готовая еда»</a>.</Note>
       )}
+      {actual && task && <ActualMealNote actual={actual} onEdit={() => setOther(true)} />}
       {task && showCheck && !card.cancelled && (
         <div className="btn-row">
           {raw !== 'done'
-            ? <button className="btn primary small" onClick={() => A.setTaskStatus(task, 'done')}><PiCheck /> Съел</button>
-            : <button className="btn small" onClick={() => A.setTaskStatus(task, 'planned')}>Снять отметку</button>}
-          {raw !== 'skipped' && <button className="btn small" onClick={() => A.setTaskStatus(task, 'skipped')}>Пропустил или заменил</button>}
+            ? <button className="btn primary small" onClick={() => { if (actual) A3.setMealActual(task.id, task.originDate, null); A.setTaskStatus(task, 'done'); }}><PiCheck /> Съел</button>
+            : <button className="btn small" onClick={() => { if (actual) A3.setMealActual(task.id, task.originDate, null); A.setTaskStatus(task, 'planned'); }}>Снять отметку</button>}
+          {!actual && <button className="btn small" onClick={() => setOther(true)}>Съел другое</button>}
+          {raw !== 'skipped' && <button className="btn small" onClick={() => A.setTaskStatus(task, 'skipped')}>Пропустил</button>}
+          {raw === 'skipped' && !actual && <button className="btn small" onClick={() => A.setTaskStatus(task, 'planned')}>Снять отметку</button>}
         </div>
       )}
+      {task && <ActualMealSheet open={other} taskId={task.id} date={task.originDate} slot={slot} onClose={() => setOther(false)} />}
     </div>
   );
 }

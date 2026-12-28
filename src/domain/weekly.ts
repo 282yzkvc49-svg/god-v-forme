@@ -45,7 +45,9 @@ export interface WeekPlan {
   status: 'draft' | 'approved';
   approvedAt: string | null;
   /** planner — планировщик приложения; chat — составлено в чате с Claude; ai — генерация через API (на будущее). */
-  source: 'planner' | 'chat' | 'ai';
+  source: 'planner' | 'chat' | 'ai' | 'import';
+  /** Версия 3.0: id обновления плана, которым неделя добавлена. */
+  patchId?: string | null;
   meals: Record<ISODate, Partial<Record<MealSlot, WeekMeal>>>;
   cook: WeekCookItem[];
   /** Когда пользователь подтвердил фактические запасы к закупке; до этого закупка не считается. */
@@ -104,6 +106,8 @@ export function prefsOf(data: AppData): Record<string, RecipePref> {
 }
 export const LIB: Record<string, LibRecipe> = Object.fromEntries(LIB_RECIPES.map((r) => [r.id, r]));
 const REPORT = new Map(((report as { recipes?: { id: string; hash: string; ok: boolean }[] }).recipes ?? []).map((e) => [e.id, e]));
+/** Версия 3.0: свой рецепт или рецепт из файла обновления — предлагается при ручной замене, в автоподбор не попадает. */
+export function ownRecipe(r: LibRecipe): boolean { return r.tags.includes('свой рецепт') || r.tags.includes('из файла обновления'); }
 /** Рецепт прошёл автоматическую проверку в текущей редакции. */
 export function libVerified(r: LibRecipe): boolean {
   const e = REPORT.get(r.id);
@@ -768,7 +772,7 @@ export function alternatives(data: AppData, w: WeekPlan, recipeId: string, limit
   const recent = recentMains(data, w.cookDate ?? weekFrom(w), 28);
   const need = w.cook.find((c) => c.r === recipeId)?.uses.length ?? 1;
   return LIB_RECIPES
-    .filter((r) => r.kind === cur.kind && r.id !== cur.id && !inWeek.has(r.id) && !prefs[r.id]?.hidden && (prefs[r.id]?.rating ?? 3) > 2 && libVerified(r) && recipeAvail(r, data).ok)
+    .filter((r) => r.kind === cur.kind && r.id !== cur.id && !inWeek.has(r.id) && !prefs[r.id]?.hidden && (prefs[r.id]?.rating ?? 3) > 2 && (libVerified(r) || ownRecipe(r)) && recipeAvail(r, data).ok)
     .filter((r) => cur.kind !== 'main' || (r.servings >= need && r.servings <= need + 2))
     .sort((a, b) => Number(recent.has(a.id)) - Number(recent.has(b.id)) || Number(!!prefs[b.id]?.fav) - Number(!!prefs[a.id]?.fav) || (prefs[b.id]?.rating ?? 3) - (prefs[a.id]?.rating ?? 3) || Number(a.protein === cur.protein) - Number(b.protein === cur.protein))
     .slice(0, limit);

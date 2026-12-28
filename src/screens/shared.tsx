@@ -141,8 +141,8 @@ function TaskRow({ t, compact, onMenu, onOpenMeal, onOpenWeigh, onOpenBox }: {
         <span className="task-top">
           <span className="task-title">{t.title}</span>
           {time && <span className="task-time">{time}</span>}
-          {t.tripId && t.kind === 'meal' && data.taskStatus[t.id]?.choice === 'other' && <span className="status-tag done">другое блюдо</span>}
-          {STATUS_TEXT[ds] && !(t.tripId && t.kind === 'meal' && data.taskStatus[t.id]?.choice === 'other') && <span className={`status-tag ${ds === 'done' ? 'done' : ''}`}>{STATUS_TEXT[ds]}{ds === 'postponed' && data.settings.trainingStartDate ? ` до ${fmtShort(data.settings.trainingStartDate)}` : ''}</span>}
+          {t.kind === 'meal' && (data.taskStatus[t.id]?.choice === 'other' || data.taskStatus[t.id]?.actual) && <span className="status-tag done">другое блюдо</span>}
+          {STATUS_TEXT[ds] && !(t.kind === 'meal' && (data.taskStatus[t.id]?.choice === 'other' || data.taskStatus[t.id]?.actual)) && <span className={`status-tag ${ds === 'done' ? 'done' : ''}`}>{STATUS_TEXT[ds]}{ds === 'postponed' && data.settings.trainingStartDate ? ` до ${fmtShort(data.settings.trainingStartDate)}` : ''}</span>}
         </span>
         {sub && !compact && <span className="task-sub">{sub}</span>}
         {(t.movedFrom || data.taskMoves[t.id]) && (

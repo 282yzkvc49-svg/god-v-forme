@@ -136,7 +136,8 @@ export function saveWellbeing(rec: Omit<WellbeingRec, 'updatedAt'>) {
 export function setMealActual(taskId: string, date: ISODate, actual: TaskStatusRec['actual']) {
   const d = getData();
   const cur = d.taskStatus[taskId];
-  // отметка «съел другое» = приём пищи состоялся; снятие замены не меняет прежнюю отметку
-  const rec = { ...(cur ?? {}), taskId, date, kind: 'meal', status: actual ? 'done' : cur?.status ?? 'planned', actual, updatedAt: nowStamp() } as TaskStatusRec;
+  // «съел другое»: плановое блюдо не съедено (порция из готовки остаётся в запасах — как «пропустил или заменил»),
+  // а в факт КБЖУ идёт съеденное. Убрать замену — вернуть приём в «по плану, без отметки».
+  const rec = { ...(cur ?? {}), taskId, date, kind: 'meal', status: actual ? 'skipped' : 'planned', actual, updatedAt: nowStamp() } as TaskStatusRec;
   return commit([{ store: 'taskStatus', put: rec }]);
 }

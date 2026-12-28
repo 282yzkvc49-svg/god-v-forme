@@ -22,6 +22,7 @@ export function verifyState(r: LibRecipe): VerifyState {
 export function reportFor(id: string): ReportEntry | null { return REPORT[id] ?? null; }
 
 const NUTR_CACHE = new Map<string, RecipeNutr>();
+export function forgetLibNutrition(id: string): void { NUTR_CACHE.delete(id); }
 /** Ккал и БЖУ на порцию — по рецепту «как готовить сейчас» (с заменами товаров, которых нет на av.ru). */
 export function libNutrition(r: LibRecipe): RecipeNutr {
   let n = NUTR_CACHE.get(r.id);
