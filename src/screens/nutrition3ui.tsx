@@ -62,7 +62,7 @@ export function ActualMealSheet({ open, taskId, date, slot, onClose }: { open: b
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           {(['kcal', 'p', 'f', 'c'] as const).map((x) => (
             <label key={x} className="row nowrap" style={{ gap: 4 }}><span className="small muted">{x === 'kcal' ? 'ккал' : x === 'p' ? 'Б' : x === 'f' ? 'Ж' : 'У'}</span>
-              <input className="input" style={{ width: 70 }} inputMode="decimal" value={k[x]} onChange={(e) => setK({ ...k, [x]: e.target.value })} /></label>
+              <input className="input" style={{ width: 70 }} inputMode="decimal" aria-label={x === 'kcal' ? 'Ккал' : x === 'p' ? 'Белки, г' : x === 'f' ? 'Жиры, г' : 'Углеводы, г'} value={k[x]} onChange={(e) => setK({ ...k, [x]: e.target.value })} /></label>
           ))}
         </div>
       </div>

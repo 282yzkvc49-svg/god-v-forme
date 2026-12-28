@@ -88,7 +88,8 @@ await step('2. 02.11 → Силовая А → техника → подходы
   assert(await bells.getByRole('button').count() === 2, 'выбор только из двух гирь');
   await bells.getByRole('button', { name: /12 кг/ }).click();
   await page.getByLabel('Подход 1: фактически').nth(1).fill('8');
-  await page.getByRole('group', { name: 'Сложность' }).first().getByRole('button', { name: 'легко' }).click();
+  // версия 3.0: шкала из пяти ступеней; «Легко» (2) — прежнее «легко»
+  await page.getByRole('group', { name: 'Сложность' }).first().getByTitle('Легко', { exact: true }).click();
   await page.getByText('Таймер отдыха').or(page.getByText('Отдых')).first().waitFor();
   await page.getByRole('button', { name: /Завершить тренировку/ }).click();
   await page.getByRole('button', { name: 'нормально' }).last().click();
@@ -189,16 +190,18 @@ await step('8. Отчёт ZIP: только реальные данные, фо�
   assert(dl.suggestedFilename() === 'report_2026-11.zip', `имя ${dl.suggestedFilename()}`);
   const z = await JSZip.loadAsync(await fs.readFile(file));
   const names = Object.keys(z.files).sort().join(',');
-  assert(names === 'manifest.json,monthly_report.json,monthly_summary.md', `файлы: ${names}`);
+  // версия 3.0: отчёт + инструкция, схема, пример, справочник, программа и питание для ChatGPT
+  assert(names === 'current_nutrition_plan.json,current_training_program.json,exercise_catalog.json,instructions_for_chatgpt.md,manifest.json,monthly_report.json,monthly_summary.md,plan_update_example.json,plan_update_schema.json', `файлы: ${names}`);
   const j = JSON.parse(await z.file('monthly_report.json').async('string'));
-  assert(j.weights.length === 1 && j.weights[0].kg === 106.4, 'вес в отчёте');
-  const done = j.workouts.filter((w) => w.status === 'done');
-  assert(done.length === 1, `выполненных тренировок ${done.length}: ${JSON.stringify(j.workouts.map((w) => [w.planned_date, w.status, w.sets_marked]))}`);
+  assert(j.facts.weights.length === 1 && j.facts.weights[0].kg === 106.4, 'вес в отчёте');
+  const done = j.facts.workouts.filter((w) => w.status === 'done');
+  assert(done.length === 1, `выполненных тренировок ${done.length}: ${JSON.stringify(j.facts.workouts.map((w) => [w.planned_date, w.status]))}`);
   const sq = done[0].exercises.find((e) => e.exercise_id === 'goblet_squat');
-  assert(sq.weight_kg_used === 12 && sq.difficulty === 'easy', 'рабочий вес/сложность');
-  assert(done[0].exercises.find((e) => e.exercise_id === 'kb_row').weight_kg_used === null, 'план выдан за факт');
-  assert(j.photos.length === 0, 'фото не должны попадать по умолчанию');
-  assert(j.nutrition_adherence.planned === 4 && j.nutrition_adherence.done === 0 && j.nutrition_adherence.unknown === 4, `питание: ${JSON.stringify(j.nutrition_adherence)}`);
+  assert(sq.sets.some((x) => x.done && x.kg === 12) && sq.exercise_difficulty_1_5 === 2, `рабочий вес/сложность: ${JSON.stringify(sq)}`);
+  assert(done[0].exercises.find((e) => e.exercise_id === 'kb_row').sets.every((x) => x.kg == null), 'план выдан за факт');
+  assert(j.facts.photos.every((p) => !p.included && !p.file) && !names.includes('photos/'), 'фото не должны попадать по умолчанию');
+  const n = j.computed.nutrition_adherence;
+  assert(n.planned === 4 && n.done === 0 && n.unknown === 4, `питание: ${JSON.stringify(n)}`);
 });
 
 await step('9. Импорт plan_update.json → «Было → Станет» → применить → история', async () => {

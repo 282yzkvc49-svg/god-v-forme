@@ -108,7 +108,7 @@ export function skipExercise(logId: string, index: number, reason: 'pain' | 'oth
 
 export function addMeasurement(date: ISODate, kind: MeasureKind, value: number, note: string | null = null) {
   const now = nowStamp();
-  const m: Measurement = { id: uid('m'), date, kind, value, note, createdAt: now, updatedAt: now };
+  const m: Measurement = { id: uid('m'), date, kind, value, ...(kind === 'waist' ? { waistCm: value } : {}), note, createdAt: now, updatedAt: now };
   return commit([{ store: 'measurements', put: m }]);
 }
 /** Исправить ошибочное значение или дату. */
@@ -118,7 +118,7 @@ export function updateMeasurement(id: string, patch: Partial<Pick<Measurement, '
   const kind = m.kind ?? 'waist';
   const value = patch.value ?? m.value ?? m.waistCm;
   const { waistCm: _w, ...rest } = m;
-  return commit([{ store: 'measurements', put: { ...rest, ...patch, kind, value, updatedAt: nowStamp() } }]);
+  return commit([{ store: 'measurements', put: { ...rest, ...patch, kind, value, ...(kind === 'waist' ? { waistCm: value } : {}), updatedAt: nowStamp() } }]);
 }
 export function deleteMeasurement(id: string) { return commit([{ store: 'measurements', del: id }]); }
 

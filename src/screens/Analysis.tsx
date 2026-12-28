@@ -104,7 +104,7 @@ function ReportSection() {
       const r = await buildReportZip(data, {
         from, to, today, photos, notes, include: inc, appVersion: __APP_VERSION__, generatedAt: new Date().toISOString(),
       }, async (id) => (await getPhotoBlob(id))?.full ?? null);
-      setResult({ bytes: r.bytes, fileName: r.fileName, counts: r.counts, observations: r.json.observations });
+      setResult({ bytes: r.bytes, fileName: r.fileName, counts: r.counts, observations: r.json.missing });
       await A.addExportRecord({ kind: 'monthly_report', fileName: r.fileName, period: { from, to }, includedPhotos: r.counts.photos, counts: r.counts, bytes: r.bytes.length });
     } catch (e: any) {
       toast(`Не удалось сформировать отчёт: ${e?.message || e}`);
@@ -172,7 +172,7 @@ function ReportSection() {
               <button className="btn primary" onClick={async () => { const r = await saveFile(result.bytes, result.fileName, 'application/zip'); if (r !== 'cancelled') toast(r === 'shared' ? 'Отчёт передан' : 'Отчёт сохранён'); }}><PiDownloadSimple /> Сохранить или поделиться</button>
             </div>
             {result.observations.length > 0 && (
-              <Disclosure summary="Что отмечено в данных">
+              <Disclosure summary="Чего нет в данных">
                 <ul className="tech-list small">{result.observations.map((o, i) => <li key={i}>{o}</li>)}</ul>
               </Disclosure>
             )}

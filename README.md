@@ -110,6 +110,17 @@ tools/                     меню (source/av_verified_menu_v2.json + av_catalo
 - Откат сборки: ветка `release-1.9.1` — установленная версия 1.9.1. Чтобы вернуть её на GitHub Pages: `git push --force origin release-1.9.1:main` (или запустить «Сборка и публикация» на этой ветке). Версия 1.9.1 открывает данные 2.0 (проверено `e2e/pwa-v2.mjs`: 1.9.1 → 2.0 → откат в приложении → снова 1.9.1 → снова 2.0 без повторного перехода).
 - Проверки: `tests/planner.test.ts` (КБЖУ дней, повторы, бюджет, поездки, замены, откат, копия-файл), `tests/multiweek.test.ts` (день за днём 24.11–10.01 с закупками, готовками и изменением поездок), `e2e/v2.mjs` (iPad и iPhone в обеих ориентациях), `e2e/pwa-v2.mjs` (обновление, офлайн, откат).
 
+### Версия 3.0: тренировки по подходам, тело, самочувствие, plan_update 2.0.0
+
+- Данные: версия схемы IndexedDB 5 (новые хранилища `exercises`, `programs`, `trainingPlan`, `wellbeing`, `sickPeriods`, `customRecipes`, `customProducts`), версия данных 11 (`src/domain/v3migration.ts`): внутренняя копия всех данных `v3-…` до изменений, талия → формат `kind/value` (с сохранением `waistCm` для 2.0), тренировки на даты из прежних импортов → `trainingPlan`, недостающие настройки; повторный запуск ничего не меняет.
+- Тренировки: справочник `src/domain/exercises.ts` (+ `src/data/exercises.json`, 33 упражнения), шаблоны с любыми id и версиями, программы, болезнь и адаптация — `src/domain/programs.ts`; порядок выбора тренировки на дату — `scheduledTraining` в `tasks.ts`; подходы — `ExerciseLog.setLogs`; рекомендации — `src/domain/progression.ts`.
+- Тело: `src/domain/body.ts` (замеры, аналитика веса), `src/domain/muscles.ts` (мышечный баланс), экраны — `src/screens/Body3.tsx`.
+- Питание: свои рецепты и ингредиенты, сырой/готовый вес, «съел другое», план и факт КБЖУ — `src/domain/nutrition3.ts`.
+- Импорт 2.0.0: схема `src/domain/planSchema.ts` (проверка — `jsonSchema.ts`), разбор, применение целиком, резервная копия, защита от повтора и отмена — `src/domain/planUpdateV2.ts`; формат 1.0.0 — прежний `planUpdate.ts`.
+- Отчёт: `src/domain/reportV3.ts` (facts/plan/computed/missing), инструкция — `chatgptInstructions.ts`, пример — `planExample.ts`; файлы для ChatGPT — `docs/v3/` (`node --import tsx tools/v3/export-docs.ts`).
+- Откат сборки: ветка `release-2.0.1` — версия 2.0 с одним изменением: открывает базу версии 3.0 как есть (проверено `e2e/pwa-v3.mjs`: 2.0 → 3.0 → импорт → отмена → 2.0.1 → снова 3.0 без повторного перехода).
+- Проверки: `npm test`; `node e2e/v3.mjs` (сценарии на iPad и iPhone в обеих ориентациях); `node e2e/pwa-v3.mjs` (обновление установленного приложения).
+
 ### Отчёт для ChatGPT
 
 `report_ГГГГ-ММ.zip`: `monthly_report.json` (схема 1.0.0, только введённые данные), `monthly_summary.md` (сводка на русском, запрос и схема `plan_update.json`), `manifest.json` (файлы, размеры, SHA-256), `photos/` — только выбранные вручную.

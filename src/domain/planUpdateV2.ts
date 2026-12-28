@@ -198,6 +198,7 @@ export function parsePlanUpdateV2(text: string, data: AppData, today: ISODate): 
   const createdProducts: Record<string, any> = {};
   for (const c of changesRaw) if (c.type === 'recipe_create' || c.type === 'recipe_update') for (const p of c.products ?? []) createdProducts[p.id] = p;
   const exOk = (id: string) => !!defs[id];
+  const exName = (id: string) => defs[id]?.name ?? exerciseName(id);
   const tplOk = (id: string) => tplIds.has(id) || createdTpl.has(id);
   const recipeOk = (id: string) => recipeIds.has(id) || !!createdRecipes[id];
   const productOk = (id: string) => productIds.has(id) || !!createdProducts[id];
@@ -296,8 +297,8 @@ export function parsePlanUpdateV2(text: string, data: AppData, today: ISODate): 
         const its = t.items.map((x: any) => toItem(x, defs));
         for (const it of its) {
           const j = loadJump(undefined, it);
-          if (j) { danger = true; warnings.push(`${exerciseName(it.exerciseId)}: ${j}.`); }
-          lines.push({ label: exerciseName(it.exerciseId) || it.exerciseId, before: '—', after: itemText(it), danger: !!loadJump(undefined, it) });
+          if (j) { danger = true; warnings.push(`${exName(it.exerciseId)}: ${j}.`); }
+          lines.push({ label: exName(it.exerciseId) || it.exerciseId, before: '—', after: itemText(it), danger: !!loadJump(undefined, it) });
         }
         warnings.push('Шаблон сам в расписание не попадает: его назначает программа или тренировка на дату.');
         payload = { template: { id: t.id, name: t.name, type: t.template_type, durationMin: t.duration_min ?? null, restSec: t.rest_sec ?? null, description: t.description ?? '', items: its } as WorkoutTemplate, effectiveFrom };
@@ -339,10 +340,10 @@ export function parsePlanUpdateV2(text: string, data: AppData, today: ISODate): 
           if (bi >= 0) used.add(bi);
           const jump = loadJump(before, it);
           if (itemText(before) === itemText(it) && !jump) continue;
-          if (jump) { danger = true; warnings.push(`${exerciseName(it.exerciseId)}: резкий рост нагрузки (${jump}).`); }
-          lines.push({ label: exerciseName(it.exerciseId), before: before ? itemText(before) : 'нет в шаблоне', after: itemText(it), danger: !!jump });
+          if (jump) { danger = true; warnings.push(`${exName(it.exerciseId)}: резкий рост нагрузки (${jump}).`); }
+          lines.push({ label: exName(it.exerciseId), before: before ? itemText(before) : 'нет в шаблоне', after: itemText(it), danger: !!jump });
         }
-        cur.items.forEach((b, j) => { if (!used.has(j)) lines.push({ label: exerciseName(b.exerciseId), before: itemText(b), after: 'убрано' }); });
+        cur.items.forEach((b, j) => { if (!used.has(j)) lines.push({ label: exName(b.exerciseId), before: itemText(b), after: 'убрано' }); });
         const sb = cur.items.reduce((s, x) => s + x.sets, 0), sa = next.reduce((s, x) => s + x.sets, 0);
         if (sa > sb * 1.5 && sa - sb >= 4) { danger = true; warnings.push(`Подходов за тренировку: ${sb} → ${sa} — резкий рост объёма.`); }
         if (c.name && c.name !== cur.name) lines.unshift({ label: 'Название', before: cur.name, after: c.name });

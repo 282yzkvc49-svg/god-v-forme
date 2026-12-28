@@ -1,0 +1,2597 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "god-v-forme/plan_update/2.0.0",
+  "title": "plan_update.json — обновление плана для приложения «Мой год в форме» (версия 3.0)",
+  "description": "Только данные: никакого кода, HTML и ссылок. Файл применяется целиком после просмотра и подтверждения пользователем; при любой ошибке не применяется ничего.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "update_type",
+    "update_id",
+    "title",
+    "changes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "update_type": {
+      "const": "plan_update"
+    },
+    "update_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{2,79}$",
+      "description": "Уникальный id файла (латиница, цифры, _ . -). Повторный импорт того же файла не создаёт дублей."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 3000
+    },
+    "created_at": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "created_by": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "based_on_period": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/date"
+        },
+        "to": {
+          "$ref": "#/$defs/date"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 3000
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/change_exercise_create"
+          },
+          {
+            "$ref": "#/$defs/change_exercise_update"
+          },
+          {
+            "$ref": "#/$defs/change_exercise_archive"
+          },
+          {
+            "$ref": "#/$defs/change_workout_template_create"
+          },
+          {
+            "$ref": "#/$defs/change_workout_template_update"
+          },
+          {
+            "$ref": "#/$defs/change_workout_template_archive"
+          },
+          {
+            "$ref": "#/$defs/change_calendar_training"
+          },
+          {
+            "$ref": "#/$defs/change_training_program"
+          },
+          {
+            "$ref": "#/$defs/change_progression_rule"
+          },
+          {
+            "$ref": "#/$defs/change_recovery_plan"
+          },
+          {
+            "$ref": "#/$defs/change_meal_plan"
+          },
+          {
+            "$ref": "#/$defs/change_recipe_create"
+          },
+          {
+            "$ref": "#/$defs/change_recipe_update"
+          },
+          {
+            "$ref": "#/$defs/change_meal_prep_event"
+          },
+          {
+            "$ref": "#/$defs/change_shopping_event"
+          },
+          {
+            "$ref": "#/$defs/change_nutrition_targets"
+          },
+          {
+            "$ref": "#/$defs/change_body_measurement_schedule"
+          },
+          {
+            "$ref": "#/$defs/change_photo_schedule"
+          },
+          {
+            "$ref": "#/$defs/change_goal"
+          },
+          {
+            "$ref": "#/$defs/change_equipment_update"
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 300
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
+      "description": "ГГГГ-ММ-ДД"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+      "description": "ЧЧ:ММ"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,59}$",
+      "description": "латиница в нижнем регистре, цифры и _, начинается с буквы"
+    },
+    "muscle": {
+      "enum": [
+        "chest",
+        "delts_front",
+        "delts_side",
+        "delts_rear",
+        "biceps",
+        "triceps",
+        "forearms",
+        "traps",
+        "lats",
+        "upper_back",
+        "erectors",
+        "abs",
+        "obliques",
+        "glutes",
+        "quads",
+        "hamstrings",
+        "calves"
+      ]
+    },
+    "exercise_category": {
+      "enum": [
+        "strength",
+        "core",
+        "isometric",
+        "cardio",
+        "warmup",
+        "mobility",
+        "recovery"
+      ]
+    },
+    "measure": {
+      "enum": [
+        "reps",
+        "seconds",
+        "minutes",
+        "kg"
+      ]
+    },
+    "equipment_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{1,39}$"
+    },
+    "nutrition": {
+      "type": "object",
+      "properties": {
+        "kcal": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3000
+        },
+        "protein_g": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "fat_g": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 300
+        },
+        "carbs_g": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "fiber_g": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "kcal",
+        "protein_g",
+        "fat_g",
+        "carbs_g"
+      ],
+      "additionalProperties": false
+    },
+    "exercise": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "$ref": "#/$defs/exercise_category"
+        },
+        "primary_muscles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/muscle"
+          },
+          "minItems": 0,
+          "maxItems": 6
+        },
+        "secondary_muscles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/muscle"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "equipment": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/equipment_id"
+          },
+          "minItems": 1,
+          "maxItems": 5
+        },
+        "start_position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "breathing": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "mistakes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "precautions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 0,
+          "maxItems": 10
+        },
+        "easier": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "easier_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "harder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "harder_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "per_side": {
+          "enum": [
+            "руку",
+            "ногу",
+            "сторону",
+            null
+          ]
+        },
+        "measure": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/measure"
+          },
+          "minItems": 1,
+          "maxItems": 3
+        },
+        "rest_sec": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 300
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "min_kg_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "primary_muscles",
+        "secondary_muscles",
+        "equipment",
+        "start_position",
+        "steps",
+        "breathing",
+        "mistakes",
+        "easier",
+        "harder",
+        "per_side",
+        "measure",
+        "rest_sec",
+        "level"
+      ],
+      "additionalProperties": false
+    },
+    "template_item": {
+      "type": "object",
+      "properties": {
+        "exercise_id": {
+          "$ref": "#/$defs/id"
+        },
+        "sets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "reps": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        },
+        "seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 5,
+          "maximum": 900
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 180
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 180
+                },
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 180
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "per_side": {
+          "enum": [
+            "руку",
+            "ногу",
+            "сторону",
+            null
+          ]
+        },
+        "weight_kg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 64,
+          "description": "только имеющиеся гири; null — без гири"
+        },
+        "tempo": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d-\\d-\\d-\\d$",
+              "description": "эксцентрика-пауза-концентрика-пауза, например 3-1-1-0"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pause_top_sec": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "pause_bottom_sec": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "rir": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rest_sec": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 15,
+              "maximum": 300
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                },
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "easier": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "exercise_id": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/id"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "weight_kg": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 64
+                },
+                "reps": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "seconds": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 5,
+                  "maximum": 900
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alternative": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "exercise_id": {
+                  "$ref": "#/$defs/id"
+                },
+                "reps": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "exercise_id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        },
+        "weight_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "exercise_id",
+        "sets"
+      ],
+      "additionalProperties": false
+    },
+    "template": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "template_type": {
+          "enum": [
+            "strength",
+            "cardio",
+            "recovery",
+            "mobility",
+            "custom"
+          ]
+        },
+        "duration_min": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 180
+                },
+                {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 180
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rest_sec": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                },
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/template_item"
+          },
+          "minItems": 1,
+          "maxItems": 25
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "template_type",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "item_update": {
+      "type": "object",
+      "properties": {
+        "exercise_id": {
+          "$ref": "#/$defs/id"
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "sets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "reps": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 100
+        },
+        "seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 5,
+          "maximum": 900
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 180
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 180
+                },
+                {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 180
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "weight_kg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 64
+        },
+        "tempo": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d-\\d-\\d-\\d$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pause_top_sec": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "pause_bottom_sec": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "rir": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rest_sec": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 15,
+              "maximum": 300
+            },
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                },
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "exercise_id"
+      ],
+      "additionalProperties": false
+    },
+    "program": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "from": {
+          "$ref": "#/$defs/date"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schedule": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "weekday": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "template_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "const": "rotation"
+                  }
+                ]
+              },
+              "time": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "weekday",
+              "template_id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 7
+        },
+        "rotation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 400
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "from",
+        "schedule"
+      ],
+      "additionalProperties": false
+    },
+    "meal": {
+      "type": "object",
+      "properties": {
+        "recipe_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 120
+        },
+        "src": {
+          "enum": [
+            "cook",
+            "fresh",
+            "stock"
+          ]
+        },
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^add-[a-z0-9-]+$"
+          },
+          "minItems": 0,
+          "maxItems": 4
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "meal_week": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "cook_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cook_time": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "shop_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "$ref": "#/$defs/date"
+              },
+              "relax_day": {
+                "type": "boolean"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 300
+              },
+              "meals": {
+                "type": "object",
+                "properties": {
+                  "breakfast": {
+                    "$ref": "#/$defs/meal"
+                  },
+                  "lunch": {
+                    "$ref": "#/$defs/meal"
+                  },
+                  "snack": {
+                    "$ref": "#/$defs/meal"
+                  },
+                  "dinner": {
+                    "$ref": "#/$defs/meal"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "date"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 14
+        }
+      },
+      "required": [
+        "days"
+      ],
+      "additionalProperties": false
+    },
+    "product": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "unit": {
+          "enum": [
+            "g",
+            "ml",
+            "pcs"
+          ]
+        },
+        "piece_g": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "nutrition_per_100g": {
+          "$ref": "#/$defs/nutrition"
+        },
+        "cooked_factor": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.2,
+          "maximum": 5,
+          "description": "готовая масса на 1 г сырого"
+        },
+        "edible_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "storage": {
+          "enum": [
+            "fridge",
+            "freezer",
+            "pantry"
+          ]
+        },
+        "shelf_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "pack": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "size": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 10000
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                }
+              },
+              "required": [
+                "size",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_rub": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100000,
+          "description": "ориентир цены упаковки"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "unit",
+        "nutrition_per_100g",
+        "storage",
+        "shelf_days"
+      ],
+      "additionalProperties": false
+    },
+    "recipe": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "breakfast",
+            "snack",
+            "main"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "servings": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "product_id": {
+                "$ref": "#/$defs/id"
+              },
+              "qty": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 5000
+              },
+              "state": {
+                "enum": [
+                  "raw",
+                  "cooked"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "product_id",
+              "qty",
+              "state"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 30
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "equipment": {
+                "enum": [
+                  "аэрогриль",
+                  "электрогриль",
+                  "плита",
+                  "без нагрева",
+                  null
+                ]
+              },
+              "minutes": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 20
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "time": {
+          "type": "object",
+          "properties": {
+            "active_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 300
+            },
+            "total_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            }
+          },
+          "required": [
+            "active_min",
+            "total_min"
+          ],
+          "additionalProperties": false
+        },
+        "storage": {
+          "type": "object",
+          "properties": {
+            "fridge_days": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "freeze": {
+              "type": "boolean"
+            },
+            "freeze_months": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 6
+            },
+            "note": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "fridge_days",
+            "freeze"
+          ],
+          "additionalProperties": false
+        },
+        "nutrition_per_serving": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/nutrition"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cuisine": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 40
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "minItems": 0,
+          "maxItems": 8
+        },
+        "equipment": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "аэрогриль",
+              "электрогриль",
+              "плита",
+              "без нагрева"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 4
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 0,
+          "maxItems": 6
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "servings",
+        "ingredients",
+        "steps",
+        "time",
+        "storage"
+      ],
+      "additionalProperties": false
+    },
+    "cook_event": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "action": {
+          "enum": [
+            "upsert",
+            "remove"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "dishes": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "recipe_ids": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "minItems": 0,
+                    "maxItems": 5
+                  }
+                },
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "for_dates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/date"
+          },
+          "minItems": 0,
+          "maxItems": 14
+        },
+        "for_days_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        },
+        "storage": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "shop_event": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/date"
+        },
+        "action": {
+          "enum": [
+            "upsert",
+            "remove"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "for_dates_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 60
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 12
+              },
+              "qty": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1000
+              },
+              "category": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 30
+              },
+              "price_per_unit_rub": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "price_estimate_rub": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100000
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "name",
+              "unit",
+              "qty"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "change_exercise_create": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "exercise_create"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "exercise": {
+          "$ref": "#/$defs/exercise"
+        }
+      },
+      "required": [
+        "type",
+        "exercise"
+      ],
+      "additionalProperties": false
+    },
+    "change_exercise_update": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "exercise_update"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "exercise_id": {
+          "$ref": "#/$defs/id"
+        },
+        "fields": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "любые поля exercise, кроме id"
+        }
+      },
+      "required": [
+        "type",
+        "exercise_id",
+        "fields"
+      ],
+      "additionalProperties": false
+    },
+    "change_exercise_archive": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "exercise_archive"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "exercise_id": {
+          "$ref": "#/$defs/id"
+        },
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "exercise_id"
+      ],
+      "additionalProperties": false
+    },
+    "change_workout_template_create": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "workout_template_create"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "effective_from": {
+          "$ref": "#/$defs/date"
+        },
+        "template": {
+          "$ref": "#/$defs/template"
+        }
+      },
+      "required": [
+        "type",
+        "effective_from",
+        "template"
+      ],
+      "additionalProperties": false
+    },
+    "change_workout_template_update": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "workout_template_update"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "template_id": {
+          "$ref": "#/$defs/id"
+        },
+        "effective_from": {
+          "$ref": "#/$defs/date"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "template_type": {
+          "enum": [
+            "strength",
+            "cardio",
+            "recovery",
+            "mobility",
+            "custom"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "rest_sec": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                },
+                {
+                  "type": "integer",
+                  "minimum": 15,
+                  "maximum": 300
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_min": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 180
+                },
+                {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 180
+                }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/template_item"
+          },
+          "minItems": 1,
+          "maxItems": 25
+        },
+        "item_updates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item_update"
+          },
+          "minItems": 1,
+          "maxItems": 25
+        }
+      },
+      "required": [
+        "type",
+        "template_id",
+        "effective_from"
+      ],
+      "additionalProperties": false
+    },
+    "change_workout_template_archive": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "workout_template_archive"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "template_id": {
+          "$ref": "#/$defs/id"
+        },
+        "effective_from": {
+          "$ref": "#/$defs/date"
+        },
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "template_id",
+        "effective_from"
+      ],
+      "additionalProperties": false
+    },
+    "change_calendar_training": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "calendar_training"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "$ref": "#/$defs/date"
+              },
+              "template_id": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/id"
+                  },
+                  {
+                    "enum": [
+                      "rest",
+                      "program"
+                    ]
+                  }
+                ]
+              },
+              "time": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 60
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "date",
+              "template_id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 400
+        }
+      },
+      "required": [
+        "type",
+        "days"
+      ],
+      "additionalProperties": false
+    },
+    "change_training_program": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "training_program"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "program": {
+          "$ref": "#/$defs/program"
+        },
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "program"
+      ],
+      "additionalProperties": false
+    },
+    "change_progression_rule": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "progression_rule"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "easy_streak": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6
+            },
+            "rep_step": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "hold_step_sec": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15
+            },
+            "max_sets": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 8
+            },
+            "reps_before_kg_up": {
+              "type": "integer",
+              "minimum": 6,
+              "maximum": 25
+            },
+            "break_days": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 60
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "change_recovery_plan": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "recovery_plan"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "recovery": {
+          "type": "object",
+          "properties": {
+            "adaptation_days": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 21
+            },
+            "sets_factor": {
+              "type": "number",
+              "minimum": 0.3,
+              "maximum": 1
+            },
+            "lighter_kettlebell": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "adaptation": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/date"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "from",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "change_meal_plan": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "meal_plan"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "weeks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/meal_week"
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "trip_nutrition_guide": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 0,
+          "maxItems": 20
+        }
+      },
+      "required": [
+        "type",
+        "weeks"
+      ],
+      "additionalProperties": false
+    },
+    "change_recipe_create": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "recipe_create"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "recipe": {
+          "$ref": "#/$defs/recipe"
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/product"
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "type",
+        "recipe"
+      ],
+      "additionalProperties": false
+    },
+    "change_recipe_update": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "recipe_update"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "recipe_id": {
+          "$ref": "#/$defs/id"
+        },
+        "recipe": {
+          "$ref": "#/$defs/recipe"
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/product"
+          },
+          "minItems": 0,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "type",
+        "recipe_id",
+        "recipe"
+      ],
+      "additionalProperties": false
+    },
+    "change_meal_prep_event": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "meal_prep_event"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cook_event"
+          },
+          "minItems": 1,
+          "maxItems": 60
+        }
+      },
+      "required": [
+        "type",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "change_shopping_event": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "shopping_event"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shop_event"
+          },
+          "minItems": 1,
+          "maxItems": 30
+        }
+      },
+      "required": [
+        "type",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "change_nutrition_targets": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "nutrition_targets"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "kcal": {
+          "type": "integer",
+          "minimum": 1200,
+          "maximum": 5000
+        },
+        "protein_g": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 300
+        },
+        "fat_g": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 20,
+          "maximum": 250
+        },
+        "carbs_g": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 50,
+          "maximum": 600
+        },
+        "fiber_g": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 10,
+          "maximum": 80
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "kcal",
+        "protein_g"
+      ],
+      "additionalProperties": false
+    },
+    "change_body_measurement_schedule": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "body_measurement_schedule"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "weigh": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "weekdays": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              },
+              "minItems": 1,
+              "maxItems": 7
+            },
+            "time": {
+              "$ref": "#/$defs/time"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "waist": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "weekday": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "measure": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "day_of_month": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 28
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "change_photo_schedule": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "photo_schedule"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "day_of_month": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "weekly": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "weekday": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            }
+          },
+          "required": [
+            "enabled"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "change_goal": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "goal"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "target_weight_kg": {
+          "type": "number",
+          "minimum": 40,
+          "maximum": 250
+        },
+        "start_weight_kg": {
+          "type": "number",
+          "minimum": 40,
+          "maximum": 300
+        },
+        "kcal_reference": {
+          "type": "integer",
+          "minimum": 1200,
+          "maximum": 5000
+        },
+        "target_date": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "waist_target_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 50,
+          "maximum": 200
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "change_equipment_update": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "equipment_update"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 1000,
+          "description": "Почему это изменение (показывается пользователю)"
+        },
+        "kettlebells_kg": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 64
+          },
+          "minItems": 0,
+          "maxItems": 10
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/equipment_id"
+          },
+          "minItems": 1,
+          "maxItems": 20
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

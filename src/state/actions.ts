@@ -244,7 +244,7 @@ export function deleteWeight(id: string) {
 
 export function addWaist(date: ISODate, waistCm: number) {
   const now = nowStamp();
-  return commit([{ store: 'measurements', put: { id: uid('m'), date, kind: 'waist', value: waistCm, createdAt: now, updatedAt: now } }]);
+  return commit([{ store: 'measurements', put: { id: uid('m'), date, kind: 'waist', value: waistCm, waistCm, createdAt: now, updatedAt: now } }]);
 }
 export function deleteWaist(id: string) {
   return commit([{ store: 'measurements', del: id }]);

@@ -15,20 +15,24 @@ export const V3_BACKUP_PREFIX = 'v3-';
 export interface V11Helpers { toStores: (d: AppData) => Record<string, any[]>; apply: (d: AppData, ops: Op[]) => AppData }
 
 export function planV11Ops(data: AppData, _today: ISODate, now: string, appVersion: string, h: V11Helpers): Op[] {
-  // уже переходили (например, копия восстановлена после перехода) — только версия данных
-  if (Object.keys(data.backups ?? {}).some((id) => id.startsWith(V3_BACKUP_PREFIX))) return [];
+  // уже переходили (копия восстановлена после перехода или был откат сборки на 2.0.1): новой копии не делаем,
+  // но дозаполняем недостающее (записи, сделанные в 2.0.1), — каждый шаг ниже меняет только то, чего ещё нет
+  const again = Object.keys(data.backups ?? {}).some((id) => id.startsWith(V3_BACKUP_PREFIX));
   const ops: Op[] = [];
-  const backup: BackupRec = {
-    id: `${V3_BACKUP_PREFIX}${now}`, createdAt: now, reason: 'Перед обновлением до версии 3.0 (справочник упражнений, программы, замеры, самочувствие)',
-    appVersion, fromMenu: data.settings.weekly ? 'weekly' : data.settings.plan?.menuId ?? null, toMenu: data.settings.weekly ? 'weekly' : data.settings.plan?.menuId ?? null,
-    stores: h.toStores(data) as Record<string, any[]>,
-  };
-  ops.push({ store: 'backups', put: backup });
+  if (!again) {
+    const backup: BackupRec = {
+      id: `${V3_BACKUP_PREFIX}${now}`, createdAt: now, reason: 'Перед обновлением до версии 3.0 (справочник упражнений, программы, замеры, самочувствие)',
+      appVersion, fromMenu: data.settings.weekly ? 'weekly' : data.settings.plan?.menuId ?? null, toMenu: data.settings.weekly ? 'weekly' : data.settings.plan?.menuId ?? null,
+      stores: h.toStores(data) as Record<string, any[]>,
+    };
+    ops.push({ store: 'backups', put: backup });
+  }
   // замеры
   for (const m of Object.values(data.measurements ?? {})) {
     if (m.kind && m.value != null) continue;
     if (m.waistCm == null) continue;
-    const next: Measurement = { id: m.id, date: m.date, kind: 'waist', value: m.waistCm, note: m.note ?? null, createdAt: m.createdAt, updatedAt: now };
+    // waistCm остаётся: так запись читает и версия 2.0 (на случай отката сборки)
+    const next: Measurement = { id: m.id, date: m.date, kind: 'waist', value: m.waistCm, waistCm: m.waistCm, note: m.note ?? null, createdAt: m.createdAt, updatedAt: now };
     ops.push({ store: 'measurements', put: next });
   }
   // тренировки на даты из прежних импортов
@@ -55,6 +59,6 @@ export function planV11Ops(data: AppData, _today: ISODate, now: string, appVersi
     priorityMuscles: s.priorityMuscles ?? [...DEFAULT_PRIORITY],
     adaptations: s.adaptations ?? [],
   };
-  ops.push({ store: 'settings', put: settings });
+  if (JSON.stringify(settings) !== JSON.stringify(s)) ops.push({ store: 'settings', put: settings });
   return ops;
 }

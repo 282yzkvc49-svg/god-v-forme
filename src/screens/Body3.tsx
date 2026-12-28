@@ -326,12 +326,12 @@ export function WellbeingSheet({ date, onClose }: { date: ISODate | null; onClos
       <p className="muted small" style={{ marginTop: 0 }}>Всё необязательно. Это ваш дневник, а не диагностика: приложение не ставит диагнозов.</p>
       <div className="row" style={{ gap: 8 }}>
         <span className="field-label" style={{ margin: 0 }}>Сон, часов</span>
-        <input className="input" style={{ width: 80 }} inputMode="decimal" value={r.sleepHours ?? ''} onChange={(e) => { const v = parseNum(e.target.value); setR({ ...r, sleepHours: v != null && v >= 0 && v <= 24 ? v : null }); }} />
+        <input className="input" style={{ width: 80 }} inputMode="decimal" aria-label="Сон, часов" value={r.sleepHours ?? ''} onChange={(e) => { const v = parseNum(e.target.value); setR({ ...r, sleepHours: v != null && v >= 0 && v <= 24 ? v : null }); }} />
       </div>
       {SCALES.map((s) => (
         <div className="field" key={s.k} style={{ margin: '8px 0 0' }}>
           <span className="field-label">{s.label} <span className="muted">(1 — {s.lo}, 5 — {s.hi})</span></span>
-          <div className="seg">{[1, 2, 3, 4, 5].map((v) => <button key={v} type="button" aria-pressed={r[s.k] === v} onClick={() => setR({ ...r, [s.k]: r[s.k] === v ? null : v })}>{v}</button>)}</div>
+          <div className="seg" role="group" aria-label={s.label}>{[1, 2, 3, 4, 5].map((v) => <button key={v} type="button" aria-pressed={r[s.k] === v} onClick={() => setR({ ...r, [s.k]: r[s.k] === v ? null : v })}>{v}</button>)}</div>
         </div>
       ))}
       <Switch checked={!!r.sick} onChange={(v) => setR({ ...r, sick: v })} label="Болею / нездоровится" hint="Чтобы поставить тренировки на паузу, используйте «Заболел(а)» в разделе «Тренировки»" />
