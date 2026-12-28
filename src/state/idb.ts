@@ -54,6 +54,7 @@ export function openDB(name = DB_NAME, version = DB_VERSION): Promise<IDBDatabas
       return;
     }
     const r = indexedDB.open(name, version);
+    let retried = false;
     r.onupgradeneeded = (ev) => {
       const db = r.result;
       const tx = r.transaction!;
@@ -64,7 +65,18 @@ export function openDB(name = DB_NAME, version = DB_VERSION): Promise<IDBDatabas
       db.onversionchange = () => db.close();
       resolve(db);
     };
-    r.onerror = () => reject(r.error);
+    r.onerror = (ev) => {
+      // 2.0.1 (откат с версии 3.0): база уже новее — открыть её как есть; новые хранилища 3.0 просто не используются
+      if (!retried && r.error?.name === 'VersionError') {
+        retried = true;
+        ev.preventDefault();
+        const r2 = indexedDB.open(name);
+        r2.onsuccess = () => { const db = r2.result; db.onversionchange = () => db.close(); resolve(db); };
+        r2.onerror = () => reject(r2.error);
+        return;
+      }
+      reject(r.error);
+    };
     r.onblocked = () => reject(new Error('База данных занята другой вкладкой. Закройте другие окна приложения.'));
   });
 }

@@ -101,7 +101,7 @@ export function buildReport(data: AppData, o: ReportOptions) {
   });
 
   const dayNotes = Object.values(data.dayNotes).filter((n) => n.date >= from && n.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1)).map((n) => ({ date: n.date, text: n.text }));
-  const waist = data.settings.showWaist ? Object.values(data.measurements).filter((m) => m.date >= from && m.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1)).map((m) => ({ date: m.date, waist_cm: m.waistCm })) : [];
+  const waist = data.settings.showWaist ? Object.values(data.measurements).filter((m) => m.waistCm != null && m.date >= from && m.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1)).map((m) => ({ date: m.date, waist_cm: m.waistCm })) : [];
 
   // фактические наблюдения (без советов)
   const obs: string[] = [];

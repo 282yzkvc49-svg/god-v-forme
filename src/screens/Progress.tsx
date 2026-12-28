@@ -235,7 +235,8 @@ function WaistCard() {
   if (!data.settings.showWaist) {
     return <div className="card flat"><Switch checked={false} onChange={(v) => A.updateSettings({ showWaist: v })} label="Показывать обхват талии" hint="Необязательная метрика, по умолчанию скрыта" /></div>;
   }
-  const ms = Object.values(data.measurements).sort((a, b) => (a.date < b.date ? 1 : -1));
+  // 2.0.1: замеры версии 3.0 (грудь, бёдра…) без waistCm не показываются здесь
+  const ms = Object.values(data.measurements).filter((m) => m.waistCm != null).sort((a, b) => (a.date < b.date ? 1 : -1));
   return (
     <div className="card">
       <div className="card-head"><h3>Талия (необязательно)</h3><button className="btn ghost small" onClick={() => A.updateSettings({ showWaist: false })}>Скрыть</button></div>
