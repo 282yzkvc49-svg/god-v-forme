@@ -18,11 +18,23 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OLD = { version: '1.9.1', ref: '85028e6', fixture: 'state_1.7.0_r1_2211.json' };
 const oldDist = path.join(root, '.cache', `dist-${OLD.version}`);
-const newDist = path.join(root, 'dist');
+// версия 3.0: этот сценарий проверяет выпуск 2.0 (1.9.1 → 2.0), поэтому «новая» сборка — 2.0.0 из git;
+// обновление 2.0 → 3.0 и откат на 2.0.1 — e2e/pwa-v3.mjs
+const NEW = { version: '2.0.0', ref: '87a50a0' };
+const newDist = path.join(root, '.cache', `dist-${NEW.version}`);
 const shots = path.join(root, 'e2e/screens');
 await fs.mkdir(shots, { recursive: true });
-const NEW_VERSION = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version;
-if (!existsSync(path.join(newDist, 'sw.js'))) execSync('node scripts/build.mjs', { cwd: root, stdio: 'inherit' });
+const NEW_VERSION = NEW.version;
+if (!existsSync(path.join(newDist, 'sw.js'))) {
+  const wt = path.join(root, '.cache', `wt-${NEW.version}`);
+  await fs.rm(wt, { recursive: true, force: true });
+  execSync(`git worktree prune && git worktree add --detach "${wt}" ${NEW.ref}`, { cwd: root, stdio: 'inherit' });
+  await fs.symlink(path.join(root, 'node_modules'), path.join(wt, 'node_modules'));
+  execSync('node scripts/build.mjs', { cwd: wt, stdio: 'inherit' });
+  await fs.rm(newDist, { recursive: true, force: true });
+  await fs.cp(path.join(wt, 'dist'), newDist, { recursive: true });
+  execSync(`git worktree remove --force "${wt}"`, { cwd: root, stdio: 'inherit' });
+}
 if (!existsSync(path.join(oldDist, 'sw.js'))) {
   const wt = path.join(root, '.cache', `wt-${OLD.version}`);
   await fs.rm(wt, { recursive: true, force: true });
