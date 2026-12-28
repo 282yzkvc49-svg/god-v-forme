@@ -10,6 +10,9 @@ import {
 import { isStrength, TEMPLATE_NAMES } from './templates';
 import { DISHES, PRODUCTS, fmtAmount } from './catalog';
 import { daysAfterTrip, isRelaxDate, relaxDatesBetween, tripDates, tripList, tripOn, tripTrainingNote } from './trips';
+import { adaptationOn, programOn, programTemplateOn, sickOn, templateName } from './programs';
+import { remindersOf } from './settings3';
+import { daysInMonth } from '../lib/dates';
 
 export interface DayTask {
   id: string;
@@ -71,7 +74,8 @@ function countWeekdays(from: ISODate, to: ISODate, days: number[]): number {
 export interface ScheduledTraining extends PlanTraining {
   note?: string | null;
   /** Почему день отличается от обычной схемы. */
-  reason?: 'trip' | 'after_trip' | 'relax' | null;
+  reason?: 'trip' | 'after_trip' | 'relax' | 'sick' | 'plan' | 'program' | 'adaptation' | null;
+  programId?: string | null;
   tripId?: string | null;
   /** Что было бы по обычной схеме (для отчёта: «Силовая Б → плановый отдых»). */
   replaced?: TemplateId | null;
@@ -105,13 +109,30 @@ function skippedStrength(data: AppData, from: ISODate, to: ISODate): number {
  * Импортированный план может переопределить конкретный день.
  */
 export function scheduledTraining(data: AppData, date: ISODate): ScheduledTraining | null {
+  // версия 3.0: болезнь — тренировки на паузе (не переносятся, процент выполнения не страдает)
+  const sick = sickOn(data, date);
+  if (sick) return { templateId: 'rest', label: 'Болезнь: тренировки на паузе', time: null, reason: 'sick', note: 'Восстанавливайтесь. Пропущенное не переносится и не компенсируется.' };
+  // тренировка на эту дату (импорт или вручную) — отдельное хранилище, пересчёт меню её не стирает
+  const tp = data.trainingPlan?.[date];
+  if (tp) return { templateId: tp.templateId, label: tp.label || (tp.templateId === 'rest' ? 'Отдых' : templateName(data, tp.templateId, date)), time: tp.time ?? null, note: tp.note ?? null, reason: 'plan' };
   const override = data.planDays[date]?.training;
   if (override) return override;
+  const program = programOn(data, date);
   const tr = data.settings.training;
-  if (!tr || date < tr.startDate) return null;
-  const base = baseKind(tr, date);
-  const strengthId = (): TemplateId => ((countWeekdays(tr.startDate, date, tr.strengthDays) - skippedStrength(data, tr.startDate, date)) % 2 === 0 ? 'strength_a' : 'strength_b');
-  const baseId: TemplateId | 'rest' = base === 'strength' ? strengthId() : base === 'stepper' ? 'stepper' : base === 'recovery' ? 'recovery' : 'rest';
+  if (!program && (!tr || date < tr.startDate)) return null;
+  let base: BaseKind;
+  let baseId: TemplateId | 'rest';
+  let progTime: string | null = null;
+  if (program) {
+    const pt = programTemplateOn(data, program, date);
+    baseId = pt?.templateId ?? 'rest';
+    progTime = pt?.time ?? null;
+    base = baseId === 'rest' ? 'rest' : isStrength(baseId) ? 'strength' : baseId === 'recovery' ? 'recovery' : 'stepper';
+  } else {
+    base = baseKind(tr, date);
+    const strengthId = (): TemplateId => ((countWeekdays(tr.startDate, date, tr.strengthDays) - skippedStrength(data, tr.startDate, date)) % 2 === 0 ? 'strength_a' : 'strength_b');
+    baseId = base === 'strength' ? strengthId() : base === 'stepper' ? 'stepper' : base === 'recovery' ? 'recovery' : 'rest';
+  }
   const trips = tripList(data);
   const trip = tripOn(trips, date);
   if (trip) {
@@ -127,19 +148,24 @@ export function scheduledTraining(data: AppData, date: ISODate): ScheduledTraini
     if (base === 'rest') return { templateId: 'rest', label: TEMPLATE_NAMES.rest ?? 'Отдых', time: null, reason: 'after_trip' };
     return { templateId: 'recovery', label: 'Восстановление после командировки', time: null, note: 'Прогулка по самочувствию; силовую не переносим и не удваиваем.', reason: 'after_trip', replaced: baseId === 'recovery' ? null : baseId as TemplateId };
   }
+  const pid = program?.id ?? null;
+  const name = (id: string) => templateName(data, id, date);
+  const adapt = adaptationOn(data, date);
   if (base === 'strength') {
     const id = baseId as TemplateId;
-    return after === 2 || byFeel
-      ? { templateId: id, label: `${TEMPLATE_NAMES[id]} по самочувствию`, time: null, note: `${byFeel ? 'Первый день после поездки' : 'Второй день после поездки'}: обычные веса, без форсирования; если тяжело — меньше подходов или прогулка.`, reason: 'after_trip' }
-      : { templateId: id, label: TEMPLATE_NAMES[id], time: null };
+    if (after === 2 || byFeel) return { templateId: id, label: `${name(id)} по самочувствию`, time: progTime, note: `${byFeel ? 'Первый день после поездки' : 'Второй день после поездки'}: обычные веса, без форсирования; если тяжело — меньше подходов или прогулка.`, reason: 'after_trip', programId: pid };
+    if (adapt) return { templateId: id, label: `${name(id)} (адаптационная неделя)`, time: progTime, note: 'Адаптационная неделя после перерыва: меньше подходов, гиря на ступень легче.', reason: 'adaptation', programId: pid };
+    return { templateId: id, label: name(id), time: progTime, reason: program ? 'program' : null, programId: pid };
   }
   if (base === 'stepper') {
+    const id = baseId as TemplateId;
+    if (id !== 'stepper') return { templateId: id, label: name(id), time: progTime, reason: program ? 'program' : null, programId: pid };
     return after != null
       ? { templateId: 'stepper', label: 'Степпер 15–20 минут или прогулка', time: null, reason: 'after_trip' }
-      : { templateId: 'stepper', label: TEMPLATE_NAMES.stepper, time: null };
+      : { templateId: 'stepper', label: name('stepper'), time: progTime, reason: program ? 'program' : null, programId: pid };
   }
-  if (base === 'recovery') return { templateId: 'recovery', label: TEMPLATE_NAMES.recovery, time: null };
-  return { templateId: 'rest', label: 'Отдых', time: null };
+  if (base === 'recovery') return { templateId: 'recovery', label: name('recovery'), time: progTime, reason: program ? 'program' : null, programId: pid };
+  return { templateId: 'rest', label: 'Отдых', time: null, reason: program ? 'program' : null, programId: pid };
 }
 
 /** Что достать из морозилки вечером date: сырое к завтрашней готовке и готовые порции к завтрашним приёмам. */
@@ -197,14 +223,14 @@ export function baseTasksForDate(data: AppData, date: ISODate): DayTask[] {
   }
 
   const log = data.trainingLogs[`train:${date}`];
-  const training = scheduledTraining(data, date) ?? (log ? { templateId: log.templateId, label: TEMPLATE_NAMES[log.templateId], time: null } : null);
+  const training = scheduledTraining(data, date) ?? (log ? { templateId: log.templateId, label: templateName(data, log.templateId, date), time: null } : null);
   if (training && training.templateId !== 'rest') {
     const tid = (log?.templateId ?? training.templateId) as TemplateId;
     const time = tid === 'recovery' ? null : trainingTime(data, date, training.time);
     const sched = training as ScheduledTraining;
     out.push({
       id: `train:${date}`, kind: 'training', originDate: date, date, templateId: tid,
-      title: log && log.templateId !== training.templateId ? TEMPLATE_NAMES[tid] : training.label || TEMPLATE_NAMES[tid],
+      title: log && log.templateId !== training.templateId ? templateName(data, tid, date) : training.label || templateName(data, tid, date),
       subtitle: sched.note ?? null,
       time, sortMin: timeToMinutes(time) ?? 1100,
       movable: sched.reason !== 'trip', optional: tid === 'recovery', postponed: isPostponed(data, date, tid),
@@ -252,10 +278,34 @@ export function baseTasksForDate(data: AppData, date: ISODate): DayTask[] {
     }
   }
 
-  if (s.weighIn.enabled && isoWeekday(date) === s.weighIn.weekday && date >= installDate) {
+  // версия 3.0: взвешивание по выбранным дням недели (по умолчанию 3 раза), талия раз в неделю, замеры и фотосессия раз в месяц
+  const rem = remindersOf(s);
+  const wd = isoWeekday(date);
+  const dom = Number(date.slice(8, 10));
+  const monthDay = (d: number) => Math.min(d, daysInMonth(Number(date.slice(0, 4)), Number(date.slice(5, 7))));
+  const onTrip = !!plan?.tripId;
+  if (rem.weigh.enabled && rem.weigh.weekdays.includes(wd) && date >= installDate) {
     out.push({
-      id: `weigh:${date}`, kind: 'weigh', originDate: date, date, title: 'Взвешивание', subtitle: 'утром, натощак',
-      time: s.weighIn.time, sortMin: timeToMinutes(s.weighIn.time) ?? 450, movable: true,
+      id: `weigh:${date}`, kind: 'weigh', originDate: date, date, title: 'Взвешивание', subtitle: 'утром, натощак, после туалета',
+      time: rem.weigh.time, sortMin: timeToMinutes(rem.weigh.time) ?? 450, movable: true, optional: onTrip,
+    });
+  }
+  if (rem.waist.enabled && rem.waist.weekday === wd && date >= installDate && !onTrip) {
+    out.push({
+      id: `waist:${date}`, kind: 'measure', originDate: date, date, title: 'Замер талии', subtitle: 'на уровне пупка, утром, на выдохе',
+      sortMin: (timeToMinutes(rem.weigh.time) ?? 450) + 3, movable: true,
+    });
+  }
+  if (rem.measure.enabled && dom === monthDay(rem.measure.dayOfMonth) && date >= installDate && !onTrip) {
+    out.push({
+      id: `measure:${date}`, kind: 'measure', originDate: date, date, title: 'Замеры тела', subtitle: 'обхваты раз в месяц — по инструкции в «Мои параметры»',
+      sortMin: (timeToMinutes(rem.weigh.time) ?? 450) + 4, movable: true,
+    });
+  }
+  if (rem.photoSession.enabled && dom === monthDay(rem.photoSession.dayOfMonth) && date >= installDate && !onTrip) {
+    out.push({
+      id: `photoset:${date}`, kind: 'photo', originDate: date, date, title: 'Фотосессия прогресса', subtitle: 'раз в месяц: спереди, сбоку слева и справа, со спины',
+      sortMin: (timeToMinutes(rem.weigh.time) ?? 450) + 6, movable: true,
     });
   }
 
@@ -281,7 +331,7 @@ export function baseTasksForDate(data: AppData, date: ISODate): DayTask[] {
 export function taskById(data: AppData, taskId: string): DayTask | null {
   const [kind, a] = taskId.split(':');
   let origin: ISODate | null = null;
-  if (kind === 'meal' || kind === 'train' || kind === 'box' || kind === 'thaw' || kind === 'weigh' || kind === 'photo') origin = a;
+  if (kind === 'meal' || kind === 'train' || kind === 'box' || kind === 'thaw' || kind === 'weigh' || kind === 'photo' || kind === 'waist' || kind === 'measure' || kind === 'photoset') origin = a;
   else if (kind === 'cook') origin = data.cookingEvents[taskId.slice(5)]?.date ?? null;
   else if (kind === 'shop') origin = data.shoppingEvents[taskId.slice(5)]?.date ?? null;
   else if (kind === 'custom') origin = data.customTasks[taskId.slice(7)]?.date ?? null;

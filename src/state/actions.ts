@@ -15,6 +15,7 @@ import { menuUpdateOps, rollbackMenuOps } from './model';
 import { applyTripMoveOps, planTripMove } from '../domain/tripMove';
 import { today as todayFn } from '../lib/clock';
 import type { DayTask } from '../domain/tasks';
+import { workoutTemplate } from '../domain/programs';
 import { templateVersionFor } from '../domain/templates';
 import { processPhoto } from '../lib/image';
 import { nowStamp, uid } from '../lib/util';
@@ -139,13 +140,15 @@ function newLog(t: DayTask, status: TrainingLog['status'], actualDate: ISODate):
   const tid = t.templateId as TemplateId;
   const v = templateVersionFor(d, tid, t.originDate) ?? templateVersionFor(d, tid, actualDate);
   if (!v) return null;
-  const exercises: ExerciseLog[] = v.template.items.map((it, index) => ({
+  // версия 3.0: адаптационная неделя — копия шаблона с меньшей нагрузкой (история хранит то, что было назначено)
+  const tpl = workoutTemplate(d, tid, t.originDate) ?? v.template;
+  const exercises: ExerciseLog[] = tpl.items.map((it, index) => ({
     index, exerciseId: it.exerciseId, sets: Array.from({ length: Math.max(1, it.sets || 1) }, () => false),
     weightKg: null, difficulty: null, minutes: null,
   }));
   const now = nowStamp();
   return {
-    id: t.id, plannedDate: t.originDate, date: actualDate, templateId: tid, templateVersionId: v.id, templateSnapshot: v.template, status,
+    id: t.id, plannedDate: t.originDate, date: actualDate, templateId: tid, templateVersionId: v.id, templateSnapshot: tpl, status,
     startedAt: status === 'in_progress' ? now : null, finishedAt: null, feeling: null, note: null, stepperMinutes: null,
     exercises, quick: false, updatedAt: now,
   };
@@ -228,7 +231,8 @@ export function deleteWeight(id: string) {
 }
 
 export function addWaist(date: ISODate, waistCm: number) {
-  return commit([{ store: 'measurements', put: { id: uid('m'), date, waistCm, createdAt: nowStamp() } }]);
+  const now = nowStamp();
+  return commit([{ store: 'measurements', put: { id: uid('m'), date, kind: 'waist', value: waistCm, createdAt: now, updatedAt: now } }]);
 }
 export function deleteWaist(id: string) {
   return commit([{ store: 'measurements', del: id }]);

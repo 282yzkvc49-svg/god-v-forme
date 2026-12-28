@@ -1,4 +1,5 @@
 import type { AppData, TemplateId, TemplateItem, TemplateVersion, WorkoutTemplate } from '../state/types';
+import { onSync } from './runtime';
 import type { ISODate } from '../lib/dates';
 import { EXERCISES } from '../lib/seed';
 import { fmtNum } from '../lib/util';
@@ -26,9 +27,17 @@ export function templateFor(data: AppData, templateId: TemplateId, date: ISODate
   return templateVersionFor(data, templateId, date)?.template ?? null;
 }
 
+/** Свои силовые шаблоны (версия 3.0) — заполняется при синхронизации данных (store.emit, тесты). */
+export const STRENGTH_TEMPLATE_IDS = new Set<string>();
 export function isStrength(id: string | null | undefined): boolean {
-  return id === 'strength_a' || id === 'strength_b';
+  return id === 'strength_a' || id === 'strength_b' || (!!id && (STRENGTH_TEMPLATE_IDS.has(id) || /^strength_/.test(id)));
 }
+/** Обновить список силовых шаблонов по данным. */
+export function syncTemplateKinds(data: AppData): void {
+  STRENGTH_TEMPLATE_IDS.clear();
+  for (const v of Object.values(data.templateVersions)) if (v.template.type === 'strength') STRENGTH_TEMPLATE_IDS.add(v.templateId);
+}
+onSync(syncTemplateKinds);
 
 /** «2 × 8 на руку», «2 × 20 сек на сторону», «5 мин», «15–20 мин» */
 export function prescription(it: TemplateItem): string {

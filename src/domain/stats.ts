@@ -128,8 +128,8 @@ function trainingTasksInRange(data: AppData, from: ISODate, to: ISODate): DayTas
   return out;
 }
 
-function kindOf(tid: TemplateId): TrainingRow['kind'] {
-  return isStrength(tid) ? 'strength' : tid === 'stepper' ? 'cardio' : 'recovery';
+function kindOf(tid: TemplateId, type?: string | null): TrainingRow['kind'] {
+  return isStrength(tid) || type === 'strength' ? 'strength' : tid === 'stepper' || type === 'cardio' ? 'cardio' : 'recovery';
 }
 
 export function trainingRows(data: AppData, from: ISODate, to: ISODate, today: ISODate): TrainingRow[] {
@@ -170,7 +170,7 @@ export function trainingRows(data: AppData, from: ISODate, to: ISODate, today: I
       actualDate: log && (log.status === 'done' || log.status === 'in_progress') ? log.date : null,
       templateId: tid,
       name: tpl?.name ?? TEMPLATE_NAMES[tid],
-      kind: kindOf(tid),
+      kind: kindOf(tid, tpl?.type),
       status,
       moved: !!mv,
       movedTo: mv?.toDate ?? null,
