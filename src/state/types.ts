@@ -604,6 +604,8 @@ export interface Goals {
 
 export interface PlanSnapshot {
   planDays: PlanDay[];
+  /** Версия 3.0: тренировки на даты (импорт 1.0.0 записывает и сюда). */
+  trainingPlan?: TrainingPlanRec[];
   templateVersions: TemplateVersion[];
   shoppingEvents: ShoppingEvent[];
   cookingEvents: CookingEvent[];
@@ -638,6 +640,13 @@ export interface PatchRecord {
   rejected: ChangeSummary[];
   snapshot: PlanSnapshot;
   rolledBackAt?: string | null;
+  /** Версия 3.0 (схема 2.0.0): отпечаток файла и его update_id — защита от повторного применения. */
+  fileHash?: string | null;
+  updateId?: string | null;
+  /** Резервная копия всех данных перед импортом (backups). */
+  backupId?: string | null;
+  /** Снимок плановых хранилищ и затронутых настроек до импорта — для отмены. */
+  snapshotV3?: { stores: Record<string, any[]>; settings: Record<string, { had: boolean; value: unknown }> } | null;
 }
 
 export interface Settings {

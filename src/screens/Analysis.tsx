@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { today as todayFn } from '../lib/clock';
+import { ImportV2Errors, ImportV2Preview, RollbackV2Button } from './import3';
+import { storesToData } from '../state/model';
+import { detectSchemaMajor, parsePlanUpdateV2, type ParseResultV2 } from '../domain/planUpdateV2';
 import { useApp, getAllPhotoBlobs, getPhotoBlob, commit, replaceAll, photoURL } from '../state/store';
 import * as A from '../state/actions';
 import { useToday } from '../lib/clock';
@@ -188,12 +192,16 @@ function ImportSection() {
   const [text, setText] = useState('');
   const [paste, setPaste] = useState(false);
   const [parsed, setParsed] = useState<ParseResult | null>(null);
+  const [parsedV2, setParsedV2] = useState<ParseResultV2 | null>(null);
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [risk, setRisk] = useState<Record<string, boolean>>({});
 
   const check = (t: string, name: string) => {
-    const r = parsePlanUpdate(t, data, today);
     setFileName(name);
+    // версия 3.0: файлы схемы 2.x — новый импорт (целиком), 1.x — прежний
+    if ((detectSchemaMajor(t) ?? 0) >= 2) { setParsed(null); setParsedV2(parsePlanUpdateV2(t, data, today)); return; }
+    setParsedV2(null);
+    const r = parsePlanUpdate(t, data, today);
     setParsed(r);
     if (r.ok) {
       setSel(Object.fromEntries(r.changes.map((c) => [c.key, c.applicable && !c.danger])));
@@ -238,6 +246,8 @@ function ImportSection() {
           )}
         </div>
 
+        {parsedV2 && !parsedV2.ok && <ImportV2Errors errors={parsedV2.errors} />}
+        {parsedV2?.ok && <ImportV2Preview parsed={parsedV2} fileName={fileName} today={today} onDone={() => { setParsedV2(null); setText(''); }} />}
         {parsed && !parsed.ok && (
           <div className="card" style={{ borderLeft: '5px solid var(--danger)' }}>
             <h3><PiWarning style={{ display: 'inline', verticalAlign: '-4px', color: 'var(--danger)' }} /> Файл не принят — ничего не изменено</h3>
@@ -308,7 +318,7 @@ function ImportSection() {
           <div className="card">
             <h3>Последнее обновление</h3>
             <p className="mt0"><b>{latest.title}</b><br /><span className="small muted">{new Date(latest.importedAt).toLocaleString('ru-RU')}, изменений: {latest.applied.length}</span></p>
-            <RollbackButton id={latest.id} />
+            {latest.snapshotV3 ? <RollbackV2Button id={latest.id} today={today} /> : <RollbackButton id={latest.id} />}
           </div>
         )}
         <a className="btn ghost" href={href('/analysis', { tab: 'history' })}>История импортов</a>
@@ -454,7 +464,41 @@ function BackupSection() {
             </div>
           )}
         </div>
+        <InternalBackups />
         <Note kind="warn">Очистка данных Safari, удаление значка приложения или смена устройства может удалить локальную базу. Данные на iPad и iPhone не синхронизируются сами — переносите их резервной копией. Сохраняйте копию в «Файлы» регулярно, например после каждого взвешивания.</Note>
+      </div>
+    </div>
+  );
+}
+
+/** Версия 3.0: внутренние копии (перед переходом на новую версию, перед импортом) — сохранить файлом и восстановить. */
+function InternalBackups() {
+  const data = useApp();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [file, setFile] = useState<{ id: string; bytes: Uint8Array; name: string } | null>(null);
+  const list = Object.values(data.backups ?? {}).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 12);
+  if (!list.length) return null;
+  const prepare = async (id: string) => {
+    const b = data.backups[id];
+    setBusy(id);
+    try {
+      const { bytes } = await buildBackupZip(storesToData(b.stores), await getAllPhotoBlobs(), b.appVersion || __APP_VERSION__, b.createdAt);
+      setFile({ id, bytes, name: `god-v-forme_backup_${id.replace(/[^a-z0-9-]/gi, '').slice(0, 24)}_${b.createdAt.slice(0, 16).replace('T', '_').replace(':', '')}.zip` });
+    } catch (e: any) { toast(`Ошибка: ${e?.message || e}`); } finally { setBusy(null); }
+  };
+  return (
+    <div className="card">
+      <h3>Автоматические копии на устройстве</h3>
+      <p className="small muted mt0">Создаются перед переходом на новую версию и перед каждым импортом плана. Чтобы вернуться к такой копии: «Файл копии» → сохранить → «Восстановить из копии» выше (фото берутся текущие).</p>
+      <div className="list">
+        {list.map((b) => (
+          <div className="li" key={b.id}>
+            <span className="grow small"><b>{new Date(b.createdAt).toLocaleString('ru-RU')}</b><span className="muted" style={{ display: 'block' }}>{b.reason}</span></span>
+            {file?.id === b.id
+              ? <button className="btn small" onClick={async () => { const r = await saveFile(file.bytes, file.name, 'application/zip'); if (r !== 'cancelled') toast('Копия сохранена'); }}>Сохранить</button>
+              : <button className="btn small" disabled={busy === b.id} onClick={() => prepare(b.id)}>{busy === b.id ? 'Готовлю…' : 'Файл копии'}</button>}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -477,7 +521,7 @@ function HistorySection() {
               <div className="li" key={p.id} style={{ display: 'block' }}>
                 <div className="row between">
                   <b>{p.title}</b>
-                  <span className={`chip ${p.status === 'applied' ? 'accent' : ''}`}>{p.status === 'applied' ? 'применено' : 'откатано'}</span>
+                  <span className={`chip ${p.status === 'applied' ? 'accent' : ''}`}>{p.status === 'applied' ? 'применено' : 'отменено'}</span>
                 </div>
                 <div className="small muted">{new Date(p.importedAt).toLocaleString('ru-RU')}, {p.fileName}. Принято: {p.applied.length}, отклонено: {p.rejected.length}.</div>
                 <Disclosure summary="Изменения">
@@ -488,7 +532,8 @@ function HistorySection() {
                     </div>
                   ))}
                 </Disclosure>
-                {latest?.id === p.id && <RollbackButton id={p.id} />}
+                {p.backupId && <div className="small muted">Резервная копия перед импортом сохранена (раздел «Резервная копия»).</div>}
+                {latest?.id === p.id && (p.snapshotV3 ? <RollbackV2Button id={p.id} today={todayFn()} /> : <RollbackButton id={p.id} />)}
               </div>
             ))}
           </div>

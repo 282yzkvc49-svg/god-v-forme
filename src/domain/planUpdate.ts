@@ -555,6 +555,7 @@ export function planSnapshot(data: AppData): PlanSnapshot {
     shoppingEvents: Object.values(data.shoppingEvents),
     cookingEvents: Object.values(data.cookingEvents),
     goals: { ...data.settings.goals },
+    trainingPlan: Object.values(data.trainingPlan ?? {}),
   };
 }
 
@@ -595,6 +596,8 @@ export function buildApplyOps(
           const day = getDay(d.date);
           day.training = { templateId: d.templateId, label: TEMPLATE_NAMES[d.templateId] ?? d.templateId, time: d.time };
           day.patchId = patchId;
+          // версия 3.0: тренировка на дату хранится отдельно — пересчёт меню её не стирает
+          ops.push({ store: 'trainingPlan', put: { date: d.date, templateId: d.templateId, label: TEMPLATE_NAMES[d.templateId] ?? d.templateId, time: d.time, note: null, source: 'import', patchId, updatedAt: now } });
         }
         break;
       case 'meal_plan':
@@ -661,6 +664,7 @@ export function latestAppliedPatch(data: AppData): PatchRecord | null {
 export function rollbackOps(data: AppData, patchId: string, now: string): Op[] {
   const p = data.patches[patchId];
   if (!p || p.status !== 'applied') throw new Error('Обновление уже откатано или не найдено');
+  if (p.snapshotV3) throw new Error('Это обновление версии 2.0.0 — отмена через rollbackOpsV2');
   const latest = latestAppliedPatch(data);
   if (latest?.id !== patchId) throw new Error('Сначала откатите более позднее обновление');
   const ops: Op[] = [];
@@ -669,6 +673,10 @@ export function rollbackOps(data: AppData, patchId: string, now: string): Op[] {
   for (const t of p.snapshot.templateVersions) ops.push({ store: 'templateVersions', put: t });
   for (const e of p.snapshot.shoppingEvents) ops.push({ store: 'shoppingEvents', put: e });
   for (const e of p.snapshot.cookingEvents) ops.push({ store: 'cookingEvents', put: e });
+  if (p.snapshot.trainingPlan) {
+    ops.push({ store: 'trainingPlan', clear: true });
+    for (const r of p.snapshot.trainingPlan) ops.push({ store: 'trainingPlan', put: r });
+  }
   ops.push({ store: 'settings', put: { ...data.settings, goals: p.snapshot.goals } });
   ops.push({ store: 'patches', put: { ...p, status: 'rolled_back', rolledBackAt: now } });
   return ops;
