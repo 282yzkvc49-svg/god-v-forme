@@ -170,7 +170,19 @@ export function saveTrainingLog(log: TrainingLog) {
 export function updateExerciseLog(logId: string, index: number, patch: Partial<ExerciseLog>) {
   const log = getData().trainingLogs[logId];
   if (!log) return;
-  const exercises = log.exercises.map((e) => (e.index === index ? { ...e, ...patch } : e));
+  const exercises = log.exercises.map((e) => {
+    if (e.index !== index) return e;
+    const m = { ...e, ...patch };
+    // версия 3.0: подробности подходов — в одном ряду с отметками подходов и фактическими повторами
+    if (m.setLogs && (patch.sets || patch.reps) && !patch.setLogs) {
+      const n = Math.max(m.sets.length, m.setLogs.length);
+      m.setLogs = Array.from({ length: n }, (_, i) => {
+        const x = m.setLogs![i] ?? { done: false };
+        return { ...x, done: !!m.sets[i], ...(patch.reps ? (x.seconds != null && x.reps == null ? { seconds: m.reps?.[i] ?? null } : { reps: m.reps?.[i] ?? null }) : {}) };
+      });
+    }
+    return m;
+  });
   const status = log.status === 'skipped' && patch.sets?.some(Boolean) ? 'in_progress' : log.status;
   return saveTrainingLog({ ...log, exercises, status });
 }

@@ -6,11 +6,14 @@ import * as A from '../state/actions';
 import { useToday, today as todayFn } from '../lib/clock';
 import { go, href } from '../app/router';
 import { taskById, statusOf, type DayTask } from '../domain/tasks';
-import { templateFor, prescription, weightText, exerciseName, plannedKg, progressionHint } from '../domain/templates';
-import { AVAILABLE_KETTLEBELLS, EXERCISES, PROFILE } from '../lib/seed';
+import { templateFor, prescription, weightText, exerciseName, plannedKg } from '../domain/templates';
+import { EXERCISES, PROFILE } from '../lib/seed';
+import { equipmentOf } from '../domain/exercises';
+import { adaptationOn, workoutTemplate } from '../domain/programs';
+import { ExerciseDifficulty, RecommendationCard, SetDetails, SkipExercise } from './workout3';
 import { fmtDayMonth, fmtLong } from '../lib/dates';
-import type { Difficulty, Feeling, TemplateItem, TrainingLog, WorkoutTemplate } from '../state/types';
-import { DIFFICULTY_LABELS, FEELING_LABELS } from '../state/types';
+import type { Feeling, TemplateItem, TrainingLog, WorkoutTemplate } from '../state/types';
+import { FEELING_LABELS } from '../state/types';
 import { NumberStepper, Note, PageHead, Seg, Sheet, toast } from '../ui/kit';
 import { ExerciseTechnique } from './Training';
 import { TaskMenu } from './shared';
@@ -38,7 +41,9 @@ export function WorkoutScreen({ taskId }: { taskId: string }) {
       </div>
     );
   }
-  const tpl: WorkoutTemplate | null = log?.templateSnapshot ?? templateFor(data, task.templateId, task.originDate);
+  // версия 3.0: в адаптационную неделю — облегчённая копия шаблона (журнал хранит именно её)
+  const tpl: WorkoutTemplate | null = log?.templateSnapshot ?? workoutTemplate(data, task.templateId, task.originDate) ?? templateFor(data, task.templateId, task.originDate);
+  const adapt = adaptationOn(data, task.originDate);
   if (!tpl) return <div className="page"><PageHead title="Шаблон не найден" backTo="/training" /></div>;
   const status = statusOf(data, task);
   const shownDate = data.taskMoves[task.id]?.toDate ?? task.originDate;
@@ -88,6 +93,7 @@ export function WorkoutScreen({ taskId }: { taskId: string }) {
           Тренировка отмечена выполненной{log?.date ? ` ${fmtDayMonth(log.date)}` : ''}{log?.quick ? ' (быстрая отметка, без подходов)' : ''}{log?.feeling ? `, самочувствие: ${FEELING_LABELS[log.feeling]}` : ''}. Подходы и веса можно поправить ниже.
         </Note>
       )}
+      {adapt && tpl.type === 'strength' && <Note kind="info">Адаптационная неделя до {fmtDayMonth(adapt.to)} ({adapt.reason}): меньше подходов, гиря на ступень легче, если есть более лёгкая. Это не ухудшает статистику.</Note>}
       {status === 'skipped' && <Note kind="plain">Тренировка отмечена как пропущенная. Отметьте подходы — и она снова станет активной.</Note>}
 
       {tpl.type === 'strength' && <Note kind="plain">{(PROFILE as any).training_rules ?? 'Без работы до отказа, без задержки дыхания; при боли — остановитесь.'} Вес гири приложение не повышает само: переход с 12 на 16 кг — только вашим решением.</Note>}
@@ -102,7 +108,7 @@ export function WorkoutScreen({ taskId }: { taskId: string }) {
       <div className="stack" style={{ gap: 12 }}>
         {tpl.items.map((it, idx) => (
           <ExerciseBlock key={idx} it={it} idx={idx} log={log} open={open === idx} onToggleOpen={() => setOpen(open === idx ? null : idx)}
-            onSet={(si) => toggleSet(idx, si)} ensure={ensure} />
+            onSet={(si) => toggleSet(idx, si)} ensure={ensure} templateId={task.templateId!} date={log?.plannedDate ?? task.originDate} />
         ))}
       </div>
 
@@ -117,11 +123,11 @@ export function WorkoutScreen({ taskId }: { taskId: string }) {
   );
 }
 
-function ExerciseBlock({ it, idx, log, open, onToggleOpen, onSet, ensure }: {
-  it: TemplateItem; idx: number; log?: TrainingLog; open: boolean; onToggleOpen: () => void; onSet: (si: number) => void; ensure: () => TrainingLog | null;
+function ExerciseBlock({ it, idx, log, open, onToggleOpen, onSet, ensure, templateId, date }: {
+  it: TemplateItem; idx: number; log?: TrainingLog; open: boolean; onToggleOpen: () => void; onSet: (si: number) => void; ensure: () => TrainingLog | null; templateId: string; date: string;
 }) {
   const appData = useApp();
-  const hint = useMemo(() => progressionHint(appData, it.exerciseId, log?.plannedDate ?? todayFn()), [appData.trainingLogs, it.exerciseId, log?.plannedDate]);
+  const bells = equipmentOf(appData).kettlebellsKg;
   const el = log?.exercises.find((e) => e.index === idx);
   const variant = el?.variantId && it.alternative?.exerciseId === el.variantId ? it.alternative : null;
   const ex = EXERCISES[variant ? variant.exerciseId : it.exerciseId];
@@ -153,7 +159,7 @@ function ExerciseBlock({ it, idx, log, open, onToggleOpen, onSet, ensure }: {
     return `${it.reps ?? ''}`;
   };
   return (
-    <div className="card ex-card">
+    <div className={`card ex-card${el?.skipped ? ' skipped' : ''}`}>
       <button className="ex-head" onClick={onToggleOpen} aria-expanded={open}>
         <span className={`ex-num${done ? ' done' : ''}`}>{done ? <PiCheckBold /> : idx + 1}</span>
         <span className="grow">
@@ -164,7 +170,7 @@ function ExerciseBlock({ it, idx, log, open, onToggleOpen, onSet, ensure }: {
         {open ? <PiCaretUp /> : <PiCaretDown />}
       </button>
       <div className="ex-body">
-        {hint && <p className="hint mt0" style={{ margin: 0 }}>{hint}</p>}
+        {!el?.skipped && <RecommendationCard it={it} idx={idx} templateId={templateId} date={date} />}
         {(it.condition || it.alternative) && (
           <div className="note plain small" style={{ margin: 0 }}>
             {/* один столбец: условие, пояснение и кнопка замены — друг под другом, а не в ряд */}
@@ -216,7 +222,7 @@ function ExerciseBlock({ it, idx, log, open, onToggleOpen, onSet, ensure }: {
           <div className="field" style={{ margin: 0 }}>
             <span className="field-label">Гиря {el?.weightKg != null ? `— записано ${el.weightKg} кг` : planKg ? `— по плану ${planKg} кг` : ''}</span>
             <div className="seg" role="group" aria-label="Вес гири">
-              {AVAILABLE_KETTLEBELLS.map((kg) => (
+              {bells.map((kg) => (
                 <button key={kg} type="button" aria-pressed={(el?.weightKg ?? null) === kg} onClick={() => pickKg(kg)}>{kg} кг{kg === planKg ? ' (план)' : ''}</button>
               ))}
             </div>
@@ -237,19 +243,9 @@ function ExerciseBlock({ it, idx, log, open, onToggleOpen, onSet, ensure }: {
             </div>
           </div>
         )}
-        {!isCardio && (
-          <div className="field" style={{ margin: 0 }}>
-            <span className="field-label">Как далось (необязательно)</span>
-            <div className="seg" role="group" aria-label="Сложность">
-              {(['easy', 'ok', 'hard'] as Difficulty[]).map((d) => (
-                <button key={d} type="button" aria-pressed={el?.difficulty === d} onClick={() => {
-                  const l = ensure();
-                  if (l) A.updateExerciseLog(l.id, idx, { difficulty: el?.difficulty === d ? null : d });
-                }}>{DIFFICULTY_LABELS[d]}</button>
-              ))}
-            </div>
-          </div>
-        )}
+        {!isCardio && <ExerciseDifficulty el={el} ensure={ensure} idx={idx} />}
+        {!isCardio && it.minutes == null && <SetDetails it={it} idx={idx} el={el} ensure={ensure} isBell={isBell} isTime={isTime} />}
+        <SkipExercise idx={idx} el={el} ensure={ensure} name={exerciseName(variant ? variant.exerciseId : it.exerciseId)} />
         {open && ex && <ExerciseTechnique ex={ex} />}
         {!open && ex && <a className="btn ghost small" style={{ justifySelf: 'start', paddingLeft: 0 }} href={href(`/exercise/${ex.id}`)}>Подробно о технике</a>}
       </div>

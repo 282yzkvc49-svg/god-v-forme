@@ -97,6 +97,7 @@ export function progressionHint(data: AppData, exerciseId: string, beforeDate: I
     if (!el) continue;
     const allDone = el.sets.length > 0 && el.sets.every(Boolean);
     if (exerciseId === 'stepper_cardio') return allDone ? 'В прошлый раз степпер дался — можно добавить 1–2 минуты, если самочувствие хорошее.' : null;
+    if (el.setLogs?.some((x) => x.pain) || el.skipped === 'pain') return 'В прошлый раз была отмечена боль: без повышения нагрузки; при необходимости — облегчённый вариант или пропуск упражнения.';
     if (el.difficulty === 'easy' && allDone) return 'В прошлый раз было легко: можно добавить 1–2 повтора в подходе. Вес гири меняйте только осознанно, при чистой технике.';
     if (el.difficulty === 'hard') return 'В прошлый раз было тяжело: оставьте те же повторы и вес, без форсирования.';
     return null;

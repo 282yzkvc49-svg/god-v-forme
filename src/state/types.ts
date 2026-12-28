@@ -110,7 +110,7 @@ export interface TemplateVersion {
   templateId: TemplateId;
   effectiveFrom: ISODate;
   template: WorkoutTemplate;
-  source: 'seed' | 'import';
+  source: 'seed' | 'import' | 'user';
   patchId?: string | null;
   reason?: string | null;
   createdAt: string;

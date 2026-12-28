@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../state/store';
 import { useToday } from '../lib/clock';
 import { href } from '../app/router';
@@ -8,7 +8,11 @@ import { fmtNum } from '../lib/util';
 import { tasksForDate, statusOf, displayStatus } from '../domain/tasks';
 import { templateFor, itemSummary, exerciseName, TEMPLATE_NAMES } from '../domain/templates';
 import { trainingRows, trainingStats, workingWeights } from '../domain/stats';
-import { DIFFICULTY_LABELS, FEELING_LABELS, TEMPLATE_IDS, type Exercise, type TemplateId } from '../state/types';
+import { DIFFICULTY_LABELS, EQUIPMENT_LABELS, FEELING_LABELS, type Exercise, type TemplateId } from '../state/types';
+import { DayTrainingSheet, ExerciseDefDetails, TrainingLinks, TrainingStateCards } from './Training3';
+import { templateIdsOf } from '../domain/programs';
+import { equipmentOf } from '../domain/exercises';
+import { scheduledTraining } from '../domain/tasks';
 import { ExerciseFigure, ExerciseThumb } from '../figures/ExerciseFigure';
 import { Note, PageHead } from '../ui/kit';
 import { KettlebellIcon, PiCalendarBlank, PiPersonSimpleWalk, StepperIcon } from '../ui/icons';
@@ -37,6 +41,7 @@ export function ExerciseTechnique({ ex, open = true }: { ex: Exercise; open?: bo
       {ex.warnings.length > 0 && (
         <Note kind="warn">{ex.warnings.map((w, i) => <p key={i}>{w}</p>)}</Note>
       )}
+      {ex.def ? <ExerciseDefDetails def={ex.def} /> : null}
       <p className="hint mt0">Работают: {ex.muscles}. Инвентарь: {ex.equipment.join(', ')}.</p>
     </div>
   );
@@ -62,9 +67,12 @@ export function TrainingHub() {
   const ww = useMemo(() => workingWeights(data), [data]);
   const recent = Object.values(data.trainingLogs).filter((l) => l.status === 'done').sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
   const s = data.settings;
+  const eq = equipmentOf(data);
+  const [dayEdit, setDayEdit] = useState<string | null>(null);
+  const eqText = [...eq.items.filter((x) => x !== 'kettlebell' && x !== 'home_support').map((x) => EQUIPMENT_LABELS[x] ?? x), ...(eq.items.includes('kettlebell') ? eq.kettlebellsKg.map((kg) => `гиря ${kg} кг`) : [])].join(', ');
   return (
     <div className="page">
-      <PageHead title="Тренировки" sub="Мини-степпер, гиря 12 кг, гиря 16 кг и собственный вес" />
+      <PageHead title="Тренировки" sub={eqText ? eqText[0].toUpperCase() + eqText.slice(1) : undefined} />
       {s.trainingStartDate && s.trainingStartDate > today && (
         <div className="banner">
           <PiCalendarBlank />
@@ -83,7 +91,7 @@ export function TrainingHub() {
                   <div className="li" key={d}>
                     <span className="num" style={{ width: 66, fontWeight: 650 }}>{weekdayShort(d)}, {fmtShort(d)}</span>
                     <span className="grow" style={{ display: 'grid', gap: 6 }}>
-                      {t.length === 0 && <span className="muted small">{data.planDays[d]?.relax ? 'Релакс-день' : data.planDays[d] ? 'Без тренировки' : 'План пока не добавлен'}</span>}
+                      {t.length === 0 && <span className="muted small">{scheduledTraining(data, d)?.reason === 'sick' ? 'Болезнь: тренировки на паузе' : data.planDays[d]?.relax ? 'Релакс-день' : data.planDays[d] || data.trainingPlan?.[d] ? 'Без тренировки' : 'План пока не добавлен'}</span>}
                       {t.map((x) => {
                         const ds = displayStatus(data, x, today);
                         const label = ds === 'done' ? 'готово' : ds === 'skipped' ? 'пропущено' : ds === 'postponed' ? 'отложено' : ds === 'in_progress' ? 'начата' : '';
@@ -98,13 +106,15 @@ export function TrainingHub() {
                           );
                       })}
                     </span>
+                    <button className="btn ghost small" aria-label={`Изменить тренировку ${fmtShort(d)}`} onClick={() => setDayEdit(d)}>Изменить</button>
                   </div>
                 );
               })}
             </div>
           </div>
+          <TrainingStateCards />
 
-          {TEMPLATE_IDS.filter((t) => t !== 'recovery').map((tid) => {
+          {templateIdsOf(data, { date: today }).filter((t) => t !== 'recovery').map((tid) => {
             const t = templateFor(data, tid, today);
             if (!t) return null;
             return (
@@ -128,7 +138,7 @@ export function TrainingHub() {
               </div>
             );
           })}
-          <Note kind="plain">Есть две гири: 12 кг и 16 кг. Присед, тяги и жим — 12 кг, румынская тяга — 16 кг (при нарушении техники — 12 кг). Вес приложение само не повышает: переход с 12 на 16 кг — только осознанно, при чистой технике и без боли. Без работы до отказа и без задержки дыхания. Расписание: силовые {weekdaysText(s.training.strengthDays)}, степпер {weekdaysText(s.training.cardioDays)} — не зависит от даты старта питания.</Note>
+          <Note kind="plain">Гири: {eq.kettlebellsKg.map((kg) => `${kg} кг`).join(', ')}. Вес приложение само не повышает: рекомендации по нагрузке применяются только после вашего подтверждения, по одному параметру. Без работы до отказа и без задержки дыхания. Обычное расписание (если нет программы на период): силовые {weekdaysText(s.training.strengthDays)}, степпер {weekdaysText(s.training.cardioDays)}.</Note>
         </div>
 
         <div className="stack sticky-col">
@@ -176,14 +186,10 @@ export function TrainingHub() {
               </div>
             )}
           </div>
-          <div className="card">
-            <h3>Все упражнения</h3>
-            <div className="chips">
-              {Object.values(EXERCISES).filter((e) => e.id !== 'walk').map((e) => <a key={e.id} className="chip iron" href={href(`/exercise/${e.id}`)}>{e.name}</a>)}
-            </div>
-          </div>
+          <TrainingLinks />
         </div>
       </div>
+      <DayTrainingSheet date={dayEdit} onClose={() => setDayEdit(null)} />
     </div>
   );
 }
@@ -193,7 +199,7 @@ export function ExercisePage({ id }: { id: string }) {
   if (!ex) return <div className="page"><PageHead title="Упражнение не найдено" backTo="/training" /></div>;
   return (
     <div className="page narrow">
-      <PageHead title={ex.name} sub={ex.equipment.join(', ')} backTo="/training" />
+      <PageHead title={ex.name} sub={ex.equipment.join(', ')} backTo="/exercises" right={<a className="btn small" href={href(`/exercise-edit/${ex.id}`)}>Изменить</a>} />
       <div className="card"><ExerciseTechnique ex={ex} /></div>
     </div>
   );

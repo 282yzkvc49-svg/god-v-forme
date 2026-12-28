@@ -28,7 +28,7 @@ export function setExerciseArchived(def: ExerciseDef, archived: boolean) {
 /** Новая версия шаблона с даты (по умолчанию — сегодня): прошлые тренировки не меняются. */
 export function saveTemplate(t: WorkoutTemplate, effectiveFrom: ISODate = todayFn(), reason: string | null = null) {
   const now = nowStamp();
-  const tv: TemplateVersion = { id: `${t.id}@user-${now}`, templateId: t.id, effectiveFrom, template: t, source: 'import', patchId: null, reason: reason ?? 'Изменено вручную', createdAt: now };
+  const tv: TemplateVersion = { id: `${t.id}@user-${now}`, templateId: t.id, effectiveFrom, template: t, source: 'user', patchId: null, reason: reason ?? 'Изменено вручную', createdAt: now };
   return commit([{ store: 'templateVersions', put: tv }]);
 }
 
