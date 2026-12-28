@@ -5,6 +5,8 @@ import { deleteDB, getAll, getOne, openDB, write, type Op } from './idb';
 import { applyOps, dataMigrationOps, emptyData, seedOps, seedUpgradeOps } from './model';
 import { RECORD_STORES, type AppData, type PhotoBlobRec } from './types';
 import { applyProductSubs } from '../domain/catalog';
+import { syncExercises } from '../domain/exercises';
+import { syncRuntime } from '../domain/runtime';
 import { localDate } from '../lib/dates';
 import { today } from '../lib/clock';
 import { nowStamp } from '../lib/util';
@@ -19,9 +21,13 @@ let status: Status = { mode: 'loading', error: null, saveError: null, persisted:
 const statusListeners = new Set<() => void>();
 
 let subsRef: unknown = null;
+let exRef: unknown = null;
 function emit() {
   // подтверждённые замены товаров — сразу в справочник (рецепты, закупки, калорийность)
   if (data.avProducts !== subsRef) { subsRef = data.avProducts; applyProductSubs(data.avProducts); }
+  // версия 3.0: свои упражнения, рецепты и ингредиенты — в справочники
+  if (data.exercises !== exRef) { exRef = data.exercises; syncExercises(data.exercises); }
+  syncRuntime(data);
   for (const l of listeners) l();
 }
 function setStatus(s: Partial<Status>) {

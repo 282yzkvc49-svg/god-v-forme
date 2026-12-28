@@ -5,7 +5,9 @@ export type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner';
 export const MEAL_SLOTS: MealSlot[] = ['breakfast', 'lunch', 'snack', 'dinner'];
 export const MEAL_LABELS: Record<MealSlot, string> = { breakfast: 'Завтрак', lunch: 'Обед', snack: 'Перекус', dinner: 'Ужин' };
 
-export type TemplateId = 'strength_a' | 'strength_b' | 'stepper' | 'recovery';
+/** Шаблон тренировки: встроенные (strength_a, strength_b, stepper, recovery) и любые свои — strength_c, mobility_1 и т. п. */
+export type TemplateId = string;
+/** Встроенные шаблоны (версия 1.0). Свои шаблоны — в templateVersions с любым id. */
 export const TEMPLATE_IDS: TemplateId[] = ['strength_a', 'strength_b', 'stepper', 'recovery'];
 export type TrainingKind = TemplateId | 'rest';
 
@@ -63,6 +65,17 @@ export interface MealCard {
 export interface TemplateItem {
   exerciseId: string;
   sets: number;
+  /** Версия 3.0: темп «эксцентрика-пауза-концентрика-пауза», например «3-1-1-0». */
+  tempo?: string | null;
+  /** Пауза в верхней / нижней точке, сек. */
+  pauseTopSec?: number | null;
+  pauseBottomSec?: number | null;
+  /** Повторов в запасе (RIR): число или диапазон. */
+  rir?: number | [number, number] | null;
+  /** Отдых между подходами этого упражнения, сек (иначе — шаблона). */
+  restSec?: number | [number, number] | null;
+  /** Облегчённый вариант этого пункта (упражнение и/или вес). */
+  easier?: { exerciseId?: string | null; kettlebellKg?: number | null; reps?: number | null; seconds?: number | null; note?: string | null } | null;
   reps?: number | null;
   seconds?: number | null;
   minutes?: number | [number, number] | null;
@@ -83,7 +96,9 @@ export interface TemplateItem {
 export interface WorkoutTemplate {
   id: TemplateId;
   name: string;
-  type: 'strength' | 'cardio' | 'recovery';
+  type: 'strength' | 'cardio' | 'recovery' | 'mobility' | 'custom';
+  /** Версия 3.0: шаблон убран из новых программ (история сохраняется). */
+  archived?: boolean;
   durationMin: [number, number] | null;
   restSec: [number, number] | null;
   description: string;
@@ -205,6 +220,162 @@ export interface Exercise {
   mistakes: string[];
   easier: string;
   warnings: string[];
+  /** Версия 3.0: полное описание из справочника. */
+  def?: ExerciseDef;
+}
+
+// ---------------------------------------------------------------- версия 3.0: справочник упражнений
+
+export type MuscleGroup =
+  | 'chest' | 'delts_front' | 'delts_side' | 'delts_rear' | 'biceps' | 'triceps' | 'forearms' | 'traps' | 'lats' | 'upper_back'
+  | 'erectors' | 'abs' | 'obliques' | 'glutes' | 'quads' | 'hamstrings' | 'calves';
+export const MUSCLE_GROUPS: MuscleGroup[] = [
+  'chest', 'delts_front', 'delts_side', 'delts_rear', 'biceps', 'triceps', 'forearms', 'traps', 'lats', 'upper_back',
+  'erectors', 'abs', 'obliques', 'glutes', 'quads', 'hamstrings', 'calves',
+];
+export const MUSCLE_LABELS: Record<MuscleGroup, string> = {
+  chest: 'Грудные мышцы', delts_front: 'Передние дельты', delts_side: 'Средние дельты', delts_rear: 'Задние дельты', biceps: 'Бицепс',
+  triceps: 'Трицепс', forearms: 'Предплечья', traps: 'Трапециевидные мышцы', lats: 'Широчайшие мышцы спины', upper_back: 'Мышцы верхней части спины',
+  erectors: 'Разгибатели спины', abs: 'Мышцы живота', obliques: 'Косые мышцы живота', glutes: 'Ягодичные мышцы', quads: 'Квадрицепсы',
+  hamstrings: 'Задняя поверхность бедра', calves: 'Икроножные мышцы',
+};
+export type ExerciseCategory = 'strength' | 'core' | 'isometric' | 'cardio' | 'warmup' | 'mobility' | 'recovery';
+export const EXERCISE_CATEGORY_LABELS: Record<ExerciseCategory, string> = {
+  strength: 'Силовое', core: 'Мышцы корпуса', isometric: 'Изометрия (удержание)', cardio: 'Кардио', warmup: 'Разминка', mobility: 'Подвижность', recovery: 'Восстановление',
+};
+/** Инвентарь: kettlebell — гири (веса — в настройках), home_support — стена, стол, диван. */
+export type EquipmentId = string;
+export const EQUIPMENT_LABELS: Record<string, string> = {
+  kettlebell: 'Гиря', stepper: 'Мини-степпер', bodyweight: 'Собственный вес', home_support: 'Опора дома (стена, стол, диван)',
+  dumbbell: 'Гантели', barbell: 'Штанга', bench: 'Скамья', pullup_bar: 'Турник', band: 'Резиновая лента', mat: 'Коврик',
+};
+/** Что измеряется в подходе: повторы, секунды, минуты и/или вес в кг. */
+export type MeasureType = 'reps' | 'seconds' | 'minutes' | 'kg';
+export interface ExerciseDef {
+  id: string;
+  name: string;
+  category: ExerciseCategory;
+  primary: MuscleGroup[];
+  secondary: MuscleGroup[];
+  equipment: EquipmentId[];
+  start: string;
+  steps: string[];
+  breathing: string;
+  mistakes: string[];
+  precautions: string[];
+  easier: string;
+  easierId?: string | null;
+  harder: string;
+  harderId?: string | null;
+  /** Поочерёдно на каждую сторону: «руку», «ногу», «сторону»; null — двусторонне. */
+  perSide: string | null;
+  measure: MeasureType[];
+  restSec: number | [number, number];
+  /** 1 — начальный, 2 — средний, 3 — продвинутый. */
+  level: 1 | 2 | 3;
+  figure?: string | null;
+  frames?: string[];
+  /** Предупреждение, если с минимальной гирей 12 кг может быть тяжело, и безопасные альтернативы. */
+  minKgNote?: string | null;
+  alternatives?: string[];
+  status?: 'active' | 'archived';
+  source?: 'builtin' | 'user' | 'import';
+  patchId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** Программа тренировок на период: дни недели → шаблоны; «rotation» — по очереди из списка (А, Б, В, Г). */
+export interface TrainingProgram {
+  id: string;
+  name: string;
+  from: ISODate;
+  to: ISODate | null;
+  schedule: { weekday: number; templateId: string; time?: string | null }[];
+  rotation: string[];
+  note?: string | null;
+  status: 'active' | 'archived';
+  source: 'user' | 'import';
+  patchId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Тренировка на конкретную дату (импорт или вручную): важнее программы и расписания. */
+export interface TrainingPlanRec {
+  date: ISODate;
+  templateId: TrainingKind;
+  label?: string | null;
+  time?: string | null;
+  note?: string | null;
+  source: 'plan' | 'import' | 'user';
+  patchId?: string | null;
+  updatedAt: string;
+}
+
+export type PainArea = 'knees' | 'lower_back' | 'shoulders' | 'elbows' | 'wrists' | 'neck' | 'hips' | 'ankles' | 'other';
+export const PAIN_AREA_LABELS: Record<PainArea, string> = {
+  knees: 'Колени', lower_back: 'Поясница', shoulders: 'Плечи', elbows: 'Локти', wrists: 'Запястья', neck: 'Шея', hips: 'Тазобедренные суставы', ankles: 'Голеностопы', other: 'Другое',
+};
+/** Дневник самочувствия (необязательный): шкалы 1–5, боль 0–10. */
+export interface WellbeingRec {
+  date: ISODate;
+  sleepHours?: number | null;
+  sleepQuality?: number | null;
+  energy?: number | null;
+  fatigue?: number | null;
+  appetite?: number | null;
+  stress?: number | null;
+  soreness?: number | null;
+  sick?: boolean | null;
+  pains?: { area: PainArea; intensity: number; note?: string | null }[];
+  comment?: string | null;
+  updatedAt: string;
+}
+/** Болезнь: тренировки на паузе, процент выполнения не страдает. */
+export interface SickPeriod { id: string; from: ISODate; to: ISODate | null; note?: string | null; createdAt: string; updatedAt: string }
+
+/** Свой рецепт (импорт или вручную) в формате библиотеки. */
+export interface CustomRecipe {
+  id: string;
+  kind: 'breakfast' | 'snack' | 'main';
+  title: string;
+  servings: number;
+  ingredients: { p: string; q: number; note?: string | null; state?: 'raw' | 'cooked' | null }[];
+  steps: { t: string; eq?: string | null; min?: string | null }[];
+  time: { active: number; total: number };
+  storage: { fridge_days: number; freeze: boolean; freeze_months?: number | null; note?: string | null };
+  /** На порцию, если задано в файле (иначе считается по ингредиентам). */
+  nutrition?: { kcal: number; p: number; f: number; c: number; fiber?: number | null } | null;
+  cuisine?: string | null;
+  tags?: string[];
+  equipment?: string[];
+  alternatives?: string[];
+  source: 'import' | 'user';
+  patchId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+/** Свой ингредиент (импорт): КБЖУ на 100 г, сырой/готовый вес, упаковка и ориентир цены. */
+export interface CustomProduct {
+  id: string;
+  name: string;
+  category: string;
+  unit: 'g' | 'ml' | 'pcs';
+  pieceG?: number | null;
+  nutr: { kcal: number; p: number; f: number; c: number; fiber?: number | null };
+  /** Масса готового продукта на 1 г сырого (крупы ≈ 2,5–3; мясо ≈ 0,7). */
+  cookedFactor?: number | null;
+  edibleRatio?: number | null;
+  storage: 'fridge' | 'freezer' | 'pantry';
+  shelfDays: number;
+  pack?: { size: number; label: string } | null;
+  priceRub?: number | null;
+  url?: string | null;
+  source: 'import' | 'user';
+  patchId?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Ingredient {
@@ -258,7 +429,7 @@ export interface MealMapEntry {
 export type TaskStatus = 'planned' | 'done' | 'skipped';
 
 export type TaskKind =
-  | 'meal' | 'training' | 'cooking' | 'shopping' | 'containers' | 'thaw' | 'weigh' | 'photo' | 'custom';
+  | 'meal' | 'training' | 'cooking' | 'shopping' | 'containers' | 'thaw' | 'weigh' | 'photo' | 'custom' | 'measure';
 
 export interface TaskStatusRec {
   taskId: string;
@@ -270,6 +441,8 @@ export interface TaskStatusRec {
   choice?: 'suggested' | 'other' | null;
   variantId?: string | null;
   comment?: string | null;
+  /** Версия 3.0: что фактически съедено вместо плана (для фактических КБЖУ). */
+  actual?: { title: string; recipeId?: string | null; portions?: number | null; kcal?: number | null; p?: number | null; f?: number | null; c?: number | null } | null;
 }
 
 /** Командировка: в эти дни вместо домашнего меню и тренировок — командировочный режим. */
@@ -325,6 +498,26 @@ export interface ExerciseLog {
   weightKg?: number | null;
   difficulty?: Difficulty | null;
   minutes?: number | null;
+  /** Версия 3.0: подробности по каждому подходу (необязательно). Пустые поля — не записано, а не «как в плане». */
+  setLogs?: SetLog[] | null;
+  /** Упражнение пропущено (например, из-за боли) — тренировка продолжается. */
+  skipped?: 'pain' | 'other' | null;
+  skipNote?: string | null;
+  painArea?: PainArea | null;
+}
+
+/** Шкала сложности подхода: 1 — очень легко … 5 — предельная нагрузка. */
+export const RPE_LABELS: Record<number, string> = { 1: 'Очень легко', 2: 'Легко', 3: 'Нормально', 4: 'Тяжело', 5: 'Предельная нагрузка' };
+export interface SetLog {
+  done: boolean;
+  reps?: number | null;
+  kg?: number | null;
+  seconds?: number | null;
+  rir?: number | null;
+  rpe?: number | null;
+  pain?: boolean | null;
+  painArea?: PainArea | null;
+  comment?: string | null;
 }
 
 export interface TrainingLog {
@@ -347,10 +540,15 @@ export interface TrainingLog {
 }
 
 export interface WeightEntry { id: string; date: ISODate; kg: number; note?: string | null; createdAt: string }
-export interface Measurement { id: string; date: ISODate; waistCm: number; createdAt: string }
+/** Замер тела. Версия 3.0: любой параметр (kind + value в см). Старые записи — только талия (waistCm). */
+export type MeasureKind =
+  | 'height' | 'neck' | 'shoulders' | 'chest' | 'waist' | 'hips' | 'biceps_l' | 'biceps_r' | 'forearm_l' | 'forearm_r'
+  | 'thigh_l' | 'thigh_r' | 'calf_l' | 'calf_r';
+export interface Measurement { id: string; date: ISODate; kind?: MeasureKind; value?: number; waistCm?: number; note?: string | null; createdAt: string; updatedAt?: string }
 
-export type PhotoPose = 'front' | 'side' | 'back';
-export const POSE_LABELS: Record<PhotoPose, string> = { front: 'спереди', side: 'сбоку', back: 'сзади' };
+/** Версия 3.0: сбоку слева/справа и дополнительные; 'side' — прежние фото «сбоку» (без стороны). */
+export type PhotoPose = 'front' | 'side' | 'side_left' | 'side_right' | 'back' | 'extra';
+export const POSE_LABELS: Record<PhotoPose, string> = { front: 'спереди', side: 'сбоку', side_left: 'сбоку слева', side_right: 'сбоку справа', back: 'со спины', extra: 'дополнительное' };
 export interface PhotoMeta {
   id: string;
   date: ISODate;
@@ -489,6 +687,54 @@ export interface Settings {
   weeklyOff?: { at: string; backupId: string; weekly: WeeklySettings } | null;
   /** Библиотека рецептов: избранное, оценки, «больше не предлагать». */
   recipePrefs?: Record<string, RecipePref> | null;
+  // ---- версия 3.0 (необязательные: пока не заданы — значения по умолчанию)
+  profile?: { age?: number | null; heightCm?: number | null; sex?: 'm' | 'f' | null } | null;
+  /** Доступный инвентарь: гири (кг) и прочее. */
+  equipment?: { kettlebellsKg: number[]; items: EquipmentId[] } | null;
+  /** Напоминания: взвешивание по дням недели, талия раз в неделю, остальные замеры и фотосессия — раз в месяц. */
+  reminders?: Reminders | null;
+  /** Последний выбор «Включить фотографии» в отчёте. */
+  reportIncludePhotos?: boolean | null;
+  /** Правила прогрессии (меняются импортом progression_rule). */
+  progression?: ProgressionSettings | null;
+  /** План восстановления после перерыва (импорт recovery_plan). */
+  recovery?: RecoverySettings | null;
+  /** Цели по питанию (импорт nutrition_targets). */
+  nutritionTargets?: { kcal: number; proteinG: number; fatG?: number | null; carbsG?: number | null; fiberG?: number | null; from?: ISODate | null } | null;
+  /** Приоритетные мышечные группы (для плана и аналитики). */
+  priorityMuscles?: MuscleGroup[] | null;
+  /** Адаптационные недели после перерыва — включает пользователь. */
+  adaptations?: { from: ISODate; to: ISODate; reason: string; createdAt: string }[] | null;
+  /** Рекомендации по питанию в командировках (импорт). */
+  tripNutritionGuide?: string[] | null;
+  /** Цели версии 3.0: дата, талия, заметки. */
+  goalExtra?: { targetDate?: ISODate | null; waistTargetCm?: number | null; notes?: string | null } | null;
+}
+
+export interface Reminders {
+  weigh: { enabled: boolean; weekdays: number[]; time: string };
+  waist: { enabled: boolean; weekday: number };
+  measure: { enabled: boolean; dayOfMonth: number };
+  photoSession: { enabled: boolean; dayOfMonth: number };
+  wellbeing: { enabled: boolean };
+}
+export interface ProgressionSettings {
+  /** Сколько тренировок подряд «легко» (сложность 1–2, все подходы) — до предложения. */
+  easyStreak: number;
+  repStep: number;
+  holdStepSec: number;
+  maxSets: number;
+  /** Повторов с чистой техникой до предложения следующей гири. */
+  repsBeforeKgUp: number;
+  /** Перерыв, после которого предлагается адаптационный период, дней. */
+  breakDays: number;
+}
+export interface RecoverySettings {
+  adaptationDays: number;
+  /** Доля подходов в адаптационную неделю. */
+  setsFactor: number;
+  /** Гиря в адаптационную неделю — на ступень легче. */
+  lighterKettlebell: boolean;
 }
 
 export interface PlanSettings {
@@ -756,6 +1002,14 @@ export interface AppData {
   backups: Record<string, BackupRec>;
   stock: Record<string, StockRec>;
   readyFood: Record<string, ReadyFoodRec>;
+  // версия 3.0
+  exercises: Record<string, ExerciseDef>;
+  programs: Record<string, TrainingProgram>;
+  trainingPlan: Record<ISODate, TrainingPlanRec>;
+  wellbeing: Record<ISODate, WellbeingRec>;
+  sickPeriods: Record<string, SickPeriod>;
+  customRecipes: Record<string, CustomRecipe>;
+  customProducts: Record<string, CustomProduct>;
 }
 
 /** Хранилища-коллекции (в памяти — Record по ключу). */
@@ -763,6 +1017,7 @@ export const RECORD_STORES = [
   'planDays', 'templateVersions', 'shoppingEvents', 'cookingEvents', 'taskStatus', 'taskMoves', 'customTasks',
   'trainingLogs', 'weights', 'measurements', 'photos', 'shoppingChecks', 'checks', 'dayNotes', 'userRecipes',
   'mealLinks', 'exportHistory', 'patches', 'trips', 'avProducts', 'backups', 'stock', 'readyFood',
+  'exercises', 'programs', 'trainingPlan', 'wellbeing', 'sickPeriods', 'customRecipes', 'customProducts',
 ] as const;
 export type RecordStore = (typeof RECORD_STORES)[number];
 
@@ -786,6 +1041,13 @@ export const STORE_KEYS: Record<RecordStore | 'settings' | 'meta' | 'photoBlobs'
   backups: 'id',
   stock: 'productId',
   readyFood: 'id',
+  exercises: 'id',
+  programs: 'id',
+  trainingPlan: 'date',
+  wellbeing: 'date',
+  sickPeriods: 'id',
+  customRecipes: 'id',
+  customProducts: 'id',
   dayNotes: 'date',
   userRecipes: 'id',
   mealLinks: 'id',
@@ -804,5 +1066,5 @@ export type PlanStore = (typeof PLAN_STORES)[number];
 export const USER_STORES = [
   'taskStatus', 'taskMoves', 'customTasks', 'trainingLogs', 'weights', 'measurements', 'photos',
   'shoppingChecks', 'checks', 'dayNotes', 'userRecipes', 'mealLinks', 'exportHistory', 'patches', 'trips', 'avProducts',
-  'stock', 'readyFood',
+  'stock', 'readyFood', 'wellbeing', 'sickPeriods',
 ] as const;

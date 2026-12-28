@@ -11,11 +11,12 @@ import { addDays, fmtShort } from '../lib/dates';
 import { planV8Ops } from '../domain/tripMove';
 import { planV9Ops } from '../domain/correction';
 import { planV10Ops } from '../domain/v2migration';
+import { planV11Ops } from '../domain/v3migration';
 import type { BackupRec, CookingEvent, MealCard, MealSlot, MigrationReport, PlanDay, ShoppingEvent, Trip } from './types';
 import { MEAL_LABELS, MEAL_SLOTS } from './types';
 import { DISHES, PRODUCTS, TEMPLATE } from '../domain/catalog';
 
-export const DATA_VERSION = 10;
+export const DATA_VERSION = 11;
 
 export function emptyData(): AppData {
   const d: any = { ready: false, settings: defaultSettings(), meta: null };
@@ -107,6 +108,8 @@ export function dataMigrationOps(data0: AppData, today: ISODate = BASE_START, no
   if (v < 10 && today >= '2026-11-24') step(planV10Ops(data, today, now, appVersion, { toStores: (d) => dataToStores(d), apply: applyOps }));
   // до 24.11 переход на 2.0 не делается — версия данных остаётся 9, чтобы он сработал при следующем запуске
   const target = v < 10 && today < '2026-11-24' ? 9 : DATA_VERSION;
+  // v11 (версия 3.0): справочник упражнений, программы, замеры, самочувствие — с копией до изменений
+  if (v < 11 && target === DATA_VERSION) step(planV11Ops(data, today, now, appVersion, { toStores: (d) => dataToStores(d), apply: applyOps }));
   if (v < 2) {
     // v2: у позиции «Апельсины» из стартовых закупок убрано примечание (по решению пользователя)
     for (const e of Object.values(data.shoppingEvents)) {

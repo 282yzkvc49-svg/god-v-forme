@@ -5,7 +5,7 @@ import { STORE_KEYS } from './types';
 
 // предварительный просмотр версии работает на своей базе и не видит данные установленного приложения
 export const DB_NAME = typeof __PREVIEW__ !== 'undefined' && __PREVIEW__ ? 'god-v-forme-preview' : 'god-v-forme';
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 
 type Migration = (db: IDBDatabase, tx: IDBTransaction) => void;
 
@@ -29,6 +29,12 @@ const MIGRATIONS: Record<number, Migration> = {
   },
   // v4: учёт запасов продуктов и готовой еды
   4: (db) => {
+    for (const [name, keyPath] of Object.entries(STORE_KEYS)) {
+      if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
+    }
+  },
+  // v5 (версия 3.0): справочник упражнений, программы, тренировки на даты, самочувствие, болезни, свои рецепты и ингредиенты
+  5: (db) => {
     for (const [name, keyPath] of Object.entries(STORE_KEYS)) {
       if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
     }

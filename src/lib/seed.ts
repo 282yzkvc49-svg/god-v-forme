@@ -29,7 +29,8 @@ export interface SeedProfile {
 export const PROFILE: SeedProfile = SEED.profile;
 export const MEMO: { label: string; text: string }[] = SEED.memo;
 export const STORAGE_GUIDE: { id: string; text: string; source: string }[] = SEED.storage_guide;
-export const EXERCISES: Record<string, Exercise> = Object.fromEntries((SEED.exercise_library as Exercise[]).map((e) => [e.id, e]));
+/** Справочник упражнений — живой реестр версии 3.0 (встроенные + свои). */
+export { EXERCISES } from '../domain/exercises';
 /** Старые id рецептов (первая версия плана) → блюда нового меню: для своих связей и импорта. */
 export const LEGACY_RECIPE_IDS: Record<string, string> = Object.fromEntries(
   [...TEMPLATE.dishes.filter((d) => d.legacy && !d.archived && (!DISHES[d.legacy] || DISHES[d.legacy].archived)).map((d) => [d.legacy as string, d.id]),
